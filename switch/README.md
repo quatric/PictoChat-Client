@@ -83,3 +83,10 @@ The captcha is relayed by pictocard.net (the `/pictochat` page and `/api/v1/pict
 - Wii pointer cursor from [PrimmR's Wii Pointer Cursors](https://primmr.dev/projects/wii-pointer-cursors/)
 
 Licensed under the GNU GPL v3.
+
+## Updates and controllers
+
+The app checks GitHub for a newer release at start-up with [libswitchupdate](https://github.com/quatric/libswitchupdate)
+and offers to install it over the running `.nro` (`git clone --recursive`, or `git submodule update --init`, fetches it).
+Controllers, the touch screen and USB keyboards are read through
+[libswitchinput](https://github.com/quatric/libswitchinput). The Home button belongs to the system, so Minus stands in for it.

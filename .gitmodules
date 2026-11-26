@@ -13,3 +13,9 @@
 [submodule "wiiu/libwiiuinput"]
 	path = wiiu/libwiiuinput
 	url = https://github.com/quatric/libwiiuinput.git
+[submodule "switch/libswitchinput"]
+	path = switch/libswitchinput
+	url = https://github.com/quatric/libswitchinput.git
+[submodule "switch/libswitchupdate"]
+	path = switch/libswitchupdate
+	url = https://github.com/quatric/libswitchupdate.git
