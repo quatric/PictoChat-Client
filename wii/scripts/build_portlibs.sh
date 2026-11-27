@@ -4,8 +4,6 @@
 #   - mbedTLS (HTTPS), configured by config/mbedtls_wii.h
 #   - libwiidrc, libwupc and libsicksaxis (Wii U GamePad, Wii U Pro Controller
 #     and DualShock 3), the same optional controller libraries GlowWii uses.
-#     libwupc needs a small API compatibility patch because its original
-#     wrapper targeted libogc internals that have since changed.
 set -e
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,7 +14,7 @@ trap 'rm -rf "$WORK"' EXIT
 DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
 GCC="$DEVKITPRO/devkitPPC/bin/powerpc-eabi-gcc"
 AR="$DEVKITPRO/devkitPPC/bin/powerpc-eabi-ar"
-LIBOGC_INC="$DEVKITPRO/libogc/include"
+LIBOGC_INC="$DEVKITPRO/libogc2/wii/include"
 CF="-O2 -Wall -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -I$LIBOGC_INC"
 MBEDTLS_VERSION=3.6.7
 MBEDTLS_SHA256=$(cat "$ROOT/scripts/mbedtls.sha256")
@@ -53,39 +51,6 @@ git -C "$WORK/libsicksaxis" checkout --quiet 4ddd49e687a7d2466691fd2c73d8a55a90f
     -c "$WORK/libwiidrc/source/wiidrc.c" -o "$WORK/wiidrc.o"
 "$AR" rcs "$PFX/lib/libwiidrc.a" "$WORK/wiidrc.o"
 cp "$WORK/libwiidrc/include/wiidrc/wiidrc.h" "$PFX/include/wiidrc/"
-
-python3 - "$WORK/libwupc/source/wupc.c" <<'PY'
-import sys
-from pathlib import Path
-p = Path(sys.argv[1])
-s = p.read_text()
-s = s.replace(
-    "extern __typeof(wiiuse_register) __real_wiiuse_register;",
-    "extern __typeof(wiiuse_accept) __real_wiiuse_accept;")
-s = s.replace(
-    "bte_registerdeviceasync(stat->sock, _bdaddr, __WUPC_HandleConnect);",
-    "bte_listenasync(stat->sock, _bdaddr, __WUPC_HandleConnectStep2);")
-marker = "static s32 __WUPC_HandleDisconnect(void *arg,struct bte_pcb *pcb __attribute__((unused)),u8 err)"
-step2 = """static s32 __WUPC_HandleConnectStep2(void *arg,struct bte_pcb *pcb,u8 err)
-{
-    if(err != ERR_OK)
-    {
-        bte_disconnect(pcb);
-        return err;
-    }
-    return bte_listenasync_step2(pcb, __WUPC_HandleConnect);
-}
-
-"""
-s = s.replace(marker, step2 + marker)
-s = s.replace(
-    "int __wrap_wiiuse_register(struct wiimote_listen_t *wml, struct bd_addr *bdaddr, struct wiimote_t *(*assign_cb)(struct bd_addr *bdaddr))",
-    "int __wrap_wiiuse_accept(struct wiimote_listen_t *wml, struct bd_addr *bdaddr, const u8 *name, struct wiimote_t *(*assign_cb)(wiimote_listen *wml, u8 err))")
-s = s.replace(
-    "return __real_wiiuse_register(wml,bdaddr,assign_cb);",
-    "return __real_wiiuse_accept(wml,bdaddr,name,assign_cb);")
-p.write_text(s)
-PY
 
 "$GCC" $CF -I"$WORK/libwupc/include" -I"$WORK/libwupc/source" \
     -c "$WORK/libwupc/source/wupc.c" -o "$WORK/wupc.o"
