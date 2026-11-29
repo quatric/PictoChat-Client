@@ -16,3 +16,11 @@ Grab the builds from the [latest release](../../releases/latest). Pushing a vers
 See each folder's README for controls, settings and build instructions. Each client builds on its own with `make` from inside its folder.
 
 PictoChat is a trademark of Nintendo. These apps aren't affiliated with Nintendo or with PictoChat Online.
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
