@@ -13,6 +13,9 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TEST OFF CACHE BOOL "" FORCE)
+if(ANDROID)
+  set(SDL_HIDAPI OFF CACHE BOOL "" FORCE) # its C++ part needs libc++; Android's own input still reads controllers
+endif()
 FetchContent_Declare(SDL2 URL https://github.com/libsdl-org/SDL/releases/download/release-2.30.9/SDL2-2.30.9.tar.gz)
 
 set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
