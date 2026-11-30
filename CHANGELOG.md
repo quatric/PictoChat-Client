@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (unreleased)
+
+**macOS, Windows, Linux, iOS and Android** (new)
+- PictoChat now runs on computers and phones too, from one SDL2 client in `sdl/`. The mouse or a finger is the stylus, the keyboard types, and game controllers work like on the Switch.
+- Linux: with a second Wi-Fi adapter in monitor mode, PictoChat hosts a room for real Nintendo DS consoles, on its own or next to a PictoChat Online room (the Wii's DS Room, done in software). Not yet tried with a real DS.
+
 ## 1.4.5 (2026-11-17)
 
 **Wii**

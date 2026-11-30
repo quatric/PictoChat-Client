@@ -177,8 +177,131 @@ jobs:
           if-no-files-found: error
           path: out/
 
+  # macOS, Linux, Windows, iOS and Android: one SDL2 client in sdl/, built with CMake
+  sdl-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then v="${GITHUB_REF_NAME#v}"; else v="$(cat sdl/VERSION)"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: sdl-version
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install SDL's build dependencies (loaded at run time, so the binary runs without them)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ninja-build libx11-dev libxext-dev libxrandr-dev \
+            libxcursor-dev libxi-dev libxss-dev libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev \
+            libgl1-mesa-dev libgles2-mesa-dev libdecor-0-dev libasound2-dev libpulse-dev libdbus-1-dev libudev-dev
+      - name: Build
+        run: |
+          cmake -S sdl -B sdl/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION=${{ needs.sdl-version.outputs.version }}
+          cmake --build sdl/build
+      - name: Test the DS frames
+        run: ctest --test-dir sdl/build --output-on-failure
+      - run: |
+          mkdir -p out/PictoChat && cp sdl/build/PictoChat out/PictoChat/ && cp sdl/README.md out/PictoChat/
+          tar -C out -czf out/PictoChat-Linux-x86_64.tar.gz PictoChat
+      - uses: actions/upload-artifact@v5
+        with:
+          name: PictoChat-Linux
+          if-no-files-found: error
+          path: out/PictoChat-Linux-x86_64.tar.gz
+
+  windows:
+    needs: sdl-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install MinGW-w64
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mingw-w64 ninja-build
+      - name: Build
+        run: |
+          cmake -S sdl -B sdl/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION=${{ needs.sdl-version.outputs.version }} \
+            -DCMAKE_TOOLCHAIN_FILE=platform/mingw-w64.cmake -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix
+          cmake --build sdl/build
+      - run: mkdir -p out && cd sdl/build && zip -9 ../../out/PictoChat-Windows.zip PictoChat.exe
+      - uses: actions/upload-artifact@v5
+        with:
+          name: PictoChat-Windows
+          if-no-files-found: error
+          path: out/PictoChat-Windows.zip
+
+  macos:
+    needs: sdl-version
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build (each architecture on its own, then one universal app)
+        run: |
+          for arch in arm64 x86_64; do
+            cmake -S sdl -B sdl/build-$arch -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=$arch \
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DAPP_VERSION=${{ needs.sdl-version.outputs.version }}
+            cmake --build sdl/build-$arch -j4
+          done
+          cp -R sdl/build-arm64/PictoChat.app PictoChat.app
+          lipo -create sdl/build-arm64/PictoChat.app/Contents/MacOS/PictoChat sdl/build-x86_64/PictoChat.app/Contents/MacOS/PictoChat \
+            -output PictoChat.app/Contents/MacOS/PictoChat
+          codesign --force --deep -s - PictoChat.app
+          mkdir -p out && ditto -c -k --keepParent PictoChat.app out/PictoChat-macOS.zip
+      - uses: actions/upload-artifact@v5
+        with:
+          name: PictoChat-macOS
+          if-no-files-found: error
+          path: out/PictoChat-macOS.zip
+
+  ios:
+    needs: sdl-version
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build (unsigned)
+        run: |
+          cmake -S sdl -B sdl/build -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DAPP_VERSION=${{ needs.sdl-version.outputs.version }}
+          cmake --build sdl/build --config Release --target PictoChat -- -sdk iphoneos CODE_SIGNING_ALLOWED=NO
+      - name: Package the IPA (sign it with your own tools, e.g. AltStore or Sideloadly)
+        run: |
+          mkdir -p Payload out && cp -R "$(find sdl/build -path '*Release-iphoneos/PictoChat.app' -type d | head -1)" Payload/
+          zip -qr out/PictoChat-iOS.ipa Payload
+      - uses: actions/upload-artifact@v5
+        with:
+          name: PictoChat-iOS
+          if-no-files-found: error
+          path: out/PictoChat-iOS.ipa
+
+  android:
+    needs: sdl-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build
+        run: |
+          echo "${{ needs.sdl-version.outputs.version }}" > sdl/VERSION
+          gradle -p sdl/android assembleRelease
+          mkdir -p out && cp sdl/android/app/build/outputs/apk/release/app-release.apk out/PictoChat-Android.apk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: PictoChat-Android
+          if-no-files-found: error
+          path: out/PictoChat-Android.apk
+
   release:
-    needs: [wii, wiiu, switch, n3ds, n3ds-cia]
+    needs: [wii, wiiu, switch, n3ds, n3ds-cia, linux, windows, macos, ios, android]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
@@ -210,3 +333,8 @@ jobs:
             out/PictoChat-3DS.zip
             out/PictoChat-3DS.cia
             out/PictoChat.3dsx
+            out/PictoChat-macOS.zip
+            out/PictoChat-Windows.zip
+            out/PictoChat-Linux-x86_64.tar.gz
+            out/PictoChat-iOS.ipa
+            out/PictoChat-Android.apk

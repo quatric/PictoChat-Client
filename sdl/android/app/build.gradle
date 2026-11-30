@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+def appVersion = file('../../VERSION').text.trim()
+def sdlVersion = '2.30.9' // the same SDL as CMakeLists.txt
+
+android {
+    namespace 'io.github.quatric.pictochat'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.quatric.pictochat'
+        minSdk 21
+        targetSdk 34
+        versionCode appVersion.tokenize('.').inject(0) { n, p -> n * 100 + p.toInteger() }
+        versionName appVersion
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // shortcut: signed with the debug key so the APK installs as is; use a real key for a store release
+            signingConfig signingConfigs.debug
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path '../../CMakeLists.txt'
+            version '3.22.1'
+        }
+    }
+    sourceSets.main.java.srcDirs += "$buildDir/sdl-java"
+}
+
+// SDL's Java side (SDLActivity and friends) from the SDL release the C side uses
+def sdlTar = file("$buildDir/SDL2-${sdlVersion}.tar.gz")
+tasks.register('fetchSdl') {
+    outputs.file sdlTar
+    doLast {
+        sdlTar.parentFile.mkdirs()
+        new URL("https://github.com/libsdl-org/SDL/releases/download/release-${sdlVersion}/SDL2-${sdlVersion}.tar.gz")
+            .withInputStream { i -> sdlTar.withOutputStream { it << i } }
+    }
+}
+tasks.register('sdlJava', Copy) {
+    dependsOn 'fetchSdl'
+    from({ tarTree(resources.gzip(sdlTar)) }) {
+        include "SDL2-${sdlVersion}/android-project/app/src/main/java/**"
+        eachFile { it.path = it.path.replaceFirst('^.*?/java/', '') }
+        includeEmptyDirs = false
+    }
+    into "$buildDir/sdl-java"
+}
+preBuild.dependsOn 'sdlJava'

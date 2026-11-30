@@ -34,6 +34,12 @@ def installing(version):
         lines.append("- **3DS**: extract PictoChat-3DS.zip to the root of your SD card and open PictoChat from the Homebrew Launcher, or install PictoChat-3DS.cia with FBI.")
     if v is None or v >= (1, 4, 0):
         lines.append("- **Switch**: extract PictoChat-Switch.zip to the root of your SD card and open PictoChat from the Homebrew Menu.")
+    if v is None or v >= (1, 5, 0):
+        lines.append("- **macOS**: unzip PictoChat-macOS.zip and open PictoChat (the first time, right-click it and choose Open).")
+        lines.append("- **Windows**: unzip PictoChat-Windows.zip and run PictoChat.exe.")
+        lines.append("- **Linux**: extract PictoChat-Linux-x86_64.tar.gz and run PictoChat. A second Wi-Fi adapter in monitor mode can host a room for real DS consoles (see sdl/README.md).")
+        lines.append("- **Android**: install PictoChat-Android.apk.")
+        lines.append("- **iOS**: sign and install PictoChat-iOS.ipa with a sideloading tool such as AltStore or Sideloadly.")
     # Wii builds update themselves from 1.2.0 on, Wii U and 3DS ones from 1.3.0
     if v is None or v > (1, 3, 0):
         lines.append("\nAlready have PictoChat? Open it and press **A** on the update popup (Wii 1.2.0 or later, Wii U and 3DS 1.3.0 or later). Your saved files are kept.")
