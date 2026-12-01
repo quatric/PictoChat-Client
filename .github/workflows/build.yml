@@ -237,7 +237,7 @@ jobs:
 
   macos:
     needs: sdl-version
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Build (each architecture on its own, then one universal app)
@@ -261,7 +261,7 @@ jobs:
 
   ios:
     needs: sdl-version
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Build (unsigned)
