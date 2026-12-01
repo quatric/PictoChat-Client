@@ -23,7 +23,7 @@ FREETYPE_VERSION=2.13.3
 MBEDTLS_VERSION=3.6.7
 
 fetch() { # url file sha256
-    curl -sSLf -o "$2" "$1"
+    curl -sSLf --retry 5 --retry-delay 5 --retry-all-errors -o "$2" "$1"
     echo "$3  $2" | sha256sum -c - >/dev/null 2>&1 || echo "$3  $2" | shasum -a 256 -c - >/dev/null \
         || { echo "Checksum mismatch for $1"; exit 1; }
 }

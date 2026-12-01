@@ -1,3 +1,4 @@
+#undef NDEBUG /* the asserts hold calls with side effects, so they must stay in Release builds */
 /* Checks wd_linux.c's frames against the layouts ds_room.c / ds_awc.c and a DS
  * expect, with send() captured instead of going to a Wi-Fi adapter. */
 #include <assert.h>

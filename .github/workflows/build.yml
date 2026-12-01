@@ -192,6 +192,7 @@ jobs:
   linux:
     needs: sdl-version
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - name: Install SDL's build dependencies (loaded at run time, so the binary runs without them)
@@ -225,7 +226,7 @@ jobs:
       - name: Build
         run: |
           for i in 1 2 3; do cmake -S sdl -B sdl/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION=${{ needs.sdl-version.outputs.version }} \
-            -DCMAKE_TOOLCHAIN_FILE=platform/mingw-w64.cmake -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix && break; [ $i = 3 ] && exit 1; sleep 30; done  # dependency downloads can fail now and then
+            -DCMAKE_TOOLCHAIN_FILE=platform/mingw-w64.cmake -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix && break; [ $i = 3 ] && exit 1; sleep 30; done  # dependency downloads can fail now and then
           cmake --build sdl/build
       - run: mkdir -p out && cd sdl/build && zip -9 ../../out/PictoChat-Windows.zip PictoChat.exe
       - uses: actions/upload-artifact@v5

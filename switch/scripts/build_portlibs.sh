@@ -17,7 +17,7 @@ MBEDTLS_SHA256=$(cat "$ROOT/scripts/mbedtls.sha256")
 
 mkdir -p "$PFX/lib" "$PFX/include"
 
-curl -sSLf -o "$WORK/mbedtls.tar.bz2" \
+curl -sSLf --retry 5 --retry-delay 5 --retry-all-errors -o "$WORK/mbedtls.tar.bz2" \
     "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-$MBEDTLS_VERSION/mbedtls-$MBEDTLS_VERSION.tar.bz2"
 echo "$MBEDTLS_SHA256  $WORK/mbedtls.tar.bz2" | sha256sum -c - 2>/dev/null \
     || echo "$MBEDTLS_SHA256  $WORK/mbedtls.tar.bz2" | shasum -a 256 -c -
