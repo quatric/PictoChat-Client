@@ -113,6 +113,10 @@ static int handshake(net_conn *c, const char *host, const char *path, unsigned c
                      "User-Agent: PictoChatWii/" APP_VERSION "\r\n\r\n",
                      path, host, key ? key : "", origin);
     free(key);
+    if (n < 0 || (size_t)n >= sizeof req) {
+        set_error("The chat server address is too long.");
+        return -1;
+    }
     if (net_conn_write(c, req, n) < 0) {
         set_error("The connection was lost while joining.");
         return -1;

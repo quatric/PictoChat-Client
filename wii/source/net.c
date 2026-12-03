@@ -313,9 +313,26 @@ int http_request(const char *method, const char *url, const char *content_type, 
                      "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: PictoChatWii/" APP_VERSION
                      "\r\nAccept: application/json\r\nConnection: close\r\n",
                      method, path, host);
-    if (body) n += snprintf(head + n, sizeof head - n, "Content-Type: %s\r\nContent-Length: %u\r\n",
-                            content_type ? content_type : "application/json", (unsigned)body_len);
-    n += snprintf(head + n, sizeof head - n, "\r\n");
+    if (n < 0 || (size_t)n >= sizeof head) {
+        fail(res, "The request header is too long.", 0);
+        goto done;
+    }
+    if (body) {
+        int m = snprintf(head + n, sizeof head - (size_t)n,
+                         "Content-Type: %s\r\nContent-Length: %u\r\n",
+                         content_type ? content_type : "application/json", (unsigned)body_len);
+        if (m < 0 || (size_t)m >= sizeof head - (size_t)n) {
+            fail(res, "The request header is too long.", 0);
+            goto done;
+        }
+        n += m;
+    }
+    int m = snprintf(head + n, sizeof head - (size_t)n, "\r\n");
+    if (m < 0 || (size_t)m >= sizeof head - (size_t)n) {
+        fail(res, "The request header is too long.", 0);
+        goto done;
+    }
+    n += m;
     if (conn_write(&c, head, n) < 0) {
         fail(res, "The connection was lost while sending.", 0);
         goto done;
