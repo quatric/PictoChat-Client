@@ -203,7 +203,6 @@ static void *recv_main(void *arg)
         }
         awc_on_frame(recv_buf, len);
     }
-    threads_alive--;
     return arg;
 }
 
@@ -224,7 +223,6 @@ static void *notify_main(void *arg)
         if (type == 0 && aid) awc_on_connect(aid, note + 8);
         else if (type == 1 && aid) awc_on_disconnect(aid);
     }
-    threads_alive--;
     return arg;
 }
 
@@ -308,7 +306,7 @@ int ds_room_start(int room, const char *name, int color_index, char *why, int wh
     beacon.random_id = (r >> 8) | (r & 0xFF);
 
     running = 1;
-    threads_alive = 2;
+    threads_alive = 0;
     LWP_CreateThread(&beacon_thread, beacon_main, NULL, beacon_stack, STACKSIZE, 0x40);
     LWP_CreateThread(&notify_thread, notify_main, NULL, notify_stack, STACKSIZE, 0x50);
     LWP_CreateThread(&recv_thread, recv_main, NULL, recv_stack, STACKSIZE, 0x50);
@@ -344,6 +342,8 @@ void ds_room_stop(void)
     /* the receive and notification threads may still sit in an ioctl:
      * closing WD releases them */
     WD_Deinit();
+    LWP_JoinThread(recv_thread, NULL);
+    LWP_JoinThread(notify_thread, NULL);
 
     /* whatever the UI didn't take yet */
     chat_event ev;

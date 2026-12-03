@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 #include <strings.h>
 #include "platform.h"
@@ -205,7 +206,10 @@ static void *ws_thread(void *arg)
             if (len < hl + plen) {
                 if (hl + plen > cap) {
                     unsigned char *grown = realloc(buf, hl + plen + 4096);
-                    if (!grown) goto done;
+                    if (!grown) {
+                        set_error("Out of memory.");
+                        goto done;
+                    }
                     buf = grown;
                     cap = hl + plen + 4096;
                 }
@@ -230,10 +234,20 @@ static void *ws_thread(void *arg)
                     frag = NULL;
                     frag_len = 0;
                     frag_op = op;
+                } else if (!frag_op) {
+                    memmove(buf, buf + hl + plen, len - hl - plen);
+                    len -= hl + plen;
+                    continue;
                 }
-                if (frag_len + plen > MAX_MESSAGE) goto done;
+                if (frag_len + plen > MAX_MESSAGE) {
+                    set_error("PictoChat sent a message that was too big.");
+                    goto done;
+                }
                 char *grown = realloc(frag, frag_len + plen + 1);
-                if (!grown) goto done;
+                if (!grown) {
+                    set_error("Out of memory.");
+                    goto done;
+                }
                 frag = grown;
                 memcpy(frag + frag_len, payload, plen);
                 frag_len += plen;

@@ -154,6 +154,7 @@ static void enter_lobby(void)
     screen = SCR_LOBBY;
     fade = 0;
     room_index = -1;
+    join_wait = 0;
 }
 
 static int swatch_index(u32 color)
@@ -318,6 +319,7 @@ static void handle_events(void)
         case EV_LEFT_ROOM: /* the server moved us out */
             if (room_index >= 0 || left_room >= 0)
                 log_add_banner(IMG_LEAVE_A + (room_index >= 0 ? room_index : left_room), my_name, 82);
+            left_room = -1;
             if (screen == SCR_ROOM) enter_lobby();
             break;
         case EV_CLOSED:
@@ -709,6 +711,9 @@ static void handle_input(const input_t *in)
     case SCR_LOBBY:
         if (in->down & (BTN_HOME | BTN_B)) {
             chat_disconnect();
+            ds_mode = 0;
+            box_ds_tab(0);
+            join_wait = 0;
             screen = SCR_SETUP;
         }
         if (in->down & BTN_2) cycle_zoom();

@@ -97,6 +97,10 @@ static int tls_init(char *err, size_t err_len)
                                     strlen(personal));
     if (!ret) ret = mbedtls_x509_crt_parse(&cas, (const unsigned char *)PICTOCARD_CA_PEM, sizeof PICTOCARD_CA_PEM);
     if (ret < 0) {
+        mbedtls_ssl_config_free(&conf);
+        mbedtls_x509_crt_free(&cas);
+        mbedtls_ctr_drbg_free(&drbg);
+        mbedtls_entropy_free(&entropy);
         snprintf(err, err_len, "Could not start secure connections (%d).", ret);
         return -1;
     }
@@ -201,10 +205,12 @@ static int dechunk(char *body, size_t len, size_t *out_len)
     while (r < len) {
         char *line_end = strstr(body + r, "\r\n");
         if (!line_end) return -1;
-        size_t size = strtoul(body + r, NULL, 16);
+        char *num_end = NULL;
+        size_t size = strtoul(body + r, &num_end, 16);
+        if (num_end == body + r) return -1;
         r = line_end - body + 2;
         if (size == 0) break;
-        if (r + size > len) return -1;
+        if (size > len - r || len - r - size < 2) return -1;
         memmove(body + w, body + r, size);
         w += size;
         r += size + 2;
@@ -418,7 +424,10 @@ net_conn *net_conn_open(const char *url, char *host_out, size_t host_len, const 
         return NULL;
     }
     conn_t *c = malloc(sizeof *c);
-    if (!c) return NULL;
+    if (!c) {
+        snprintf(err, err_len, "Out of memory.");
+        return NULL;
+    }
     if (conn_open(c, tls, host_out, port, err, err_len) < 0) {
         free(c);
         return NULL;

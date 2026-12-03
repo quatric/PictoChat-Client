@@ -68,6 +68,10 @@ static int tls_init(char *err, size_t err_len)
                                     strlen(personal));
     if (!ret) ret = mbedtls_x509_crt_parse(&cas, (const unsigned char *)PICTOCARD_CA_PEM, sizeof PICTOCARD_CA_PEM);
     if (ret < 0) {
+        mbedtls_ssl_config_free(&conf);
+        mbedtls_x509_crt_free(&cas);
+        mbedtls_ctr_drbg_free(&drbg);
+        mbedtls_entropy_free(&entropy);
         snprintf(err, err_len, "Could not start secure connections (%d).", ret);
         return -1;
     }
@@ -81,10 +85,31 @@ static int tls_init(char *err, size_t err_len)
 
 /* ── Sockets with timeouts ───────────────────────────────────────────────── */
 
+static int sock_err(void)
+{
+#ifdef _WIN32
+    return WSAGetLastError();
+#else
+    return errno;
+#endif
+}
+
+static int sock_wouldblock(int e)
+{
+#ifdef _WIN32
+    return e == WSAEWOULDBLOCK;
+#else
+    return e == EAGAIN || e == EWOULDBLOCK;
+#endif
+}
+
 static int wait_fd(int fd, int events)
 {
     struct pollfd p = { .fd = fd, .events = events, .revents = 0 };
-    int ret = poll(&p, 1, TIMEOUT_MS);
+    int ret;
+    do {
+        ret = poll(&p, 1, TIMEOUT_MS);
+    } while (ret < 0 && sock_err() == EINTR);
     if (ret == 0) return MBEDTLS_ERR_SSL_TIMEOUT;
     return ret < 0 ? ret : 0;
 }
@@ -93,8 +118,8 @@ static int sock_send(void *ctx, const unsigned char *buf, size_t len)
 {
     int fd = (int)(intptr_t)ctx;
     if (wait_fd(fd, POLLOUT) < 0) return MBEDTLS_ERR_SSL_TIMEOUT;
-    int ret = send(fd, (const char *)buf, len > 16384 ? 16384 : len, 0);
-    if (ret < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return MBEDTLS_ERR_SSL_WANT_WRITE;
+    int ret = send(fd, (const char *)buf, len > 16384 ? 16384 : (int)len, 0);
+    if (ret < 0 && sock_wouldblock(sock_err())) return MBEDTLS_ERR_SSL_WANT_WRITE;
     return ret < 0 ? ERR_SEND_FAILED : ret;
 }
 
@@ -103,8 +128,8 @@ static int sock_recv(void *ctx, unsigned char *buf, size_t len)
     int fd = (int)(intptr_t)ctx;
     int w = wait_fd(fd, POLLIN);
     if (w < 0) return MBEDTLS_ERR_SSL_TIMEOUT;
-    int ret = recv(fd, (char *)buf, len, 0);
-    if (ret < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return MBEDTLS_ERR_SSL_WANT_READ;
+    int ret = recv(fd, (char *)buf, (int)(len > 65536 ? 65536 : len), 0);
+    if (ret < 0 && sock_wouldblock(sock_err())) return MBEDTLS_ERR_SSL_WANT_READ;
     return ret < 0 ? ERR_RECV_FAILED : ret;
 }
 
@@ -172,10 +197,12 @@ static int dechunk(char *body, size_t len, size_t *out_len)
     while (r < len) {
         char *line_end = strstr(body + r, "\r\n");
         if (!line_end) return -1;
-        size_t size = strtoul(body + r, NULL, 16);
+        char *num_end = NULL;
+        size_t size = strtoul(body + r, &num_end, 16);
+        if (num_end == body + r) return -1;
         r = line_end - body + 2;
         if (size == 0) break;
-        if (r + size > len) return -1;
+        if (size > len - r || len - r - size < 2) return -1;
         memmove(body + w, body + r, size);
         w += size;
         r += size + 2;
@@ -218,12 +245,12 @@ static int conn_open(conn_t *c, int tls, const char *host, int port, char *err, 
 
     c->fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (c->fd < 0) {
-        snprintf(err, err_len, "Could not open a network connection (%d).", -errno);
+        snprintf(err, err_len, "Could not open a network connection (%d).", -sock_err());
         return -1;
     }
     int ret = connect(c->fd, (struct sockaddr *)&sa, sizeof sa);
     if (ret < 0) {
-        ret = -errno;
+        ret = -sock_err();
         sock_close(c->fd);
         c->fd = -1;
         snprintf(err, err_len, "Could not connect to %s (%d).", host, ret);
@@ -391,7 +418,10 @@ net_conn *net_conn_open(const char *url, char *host_out, size_t host_len, const 
         return NULL;
     }
     conn_t *c = malloc(sizeof *c);
-    if (!c) return NULL;
+    if (!c) {
+        snprintf(err, err_len, "Out of memory.");
+        return NULL;
+    }
     if (conn_open(c, tls, host_out, port, err, err_len) < 0) {
         free(c);
         return NULL;

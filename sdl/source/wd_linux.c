@@ -24,6 +24,7 @@
 #include <pthread.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
+#include <sys/wait.h>
 #include <arpa/inet.h>
 #include <net/if.h>
 #include <linux/if_packet.h>
@@ -372,9 +373,16 @@ int WD_SetConfig(WD_Config *conf, u64 mask)
     w.u.freq.m = conf->mpParent.channel;
     w.u.freq.flags = IW_FREQ_FIXED;
     if (ioctl(sock, SIOCSIWFREQ, &w) < 0) {
-        char cmd[64];
-        snprintf(cmd, sizeof cmd, "iw dev %s set channel %d", ifname, conf->mpParent.channel);
-        if (system(cmd) != 0) {
+        char ch_str[16];
+        snprintf(ch_str, sizeof ch_str, "%d", conf->mpParent.channel);
+        pid_t pid = fork();
+        int status = -1;
+        if (pid == 0) {
+            char *argv[] = { "iw", "dev", ifname, "set", "channel", ch_str, NULL };
+            execvp("iw", argv);
+            _exit(127);
+        }
+        if (pid < 0 || waitpid(pid, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
             fprintf(stderr, "DS adapter: could not switch to channel %d\n", conf->mpParent.channel);
             return -1;
         }

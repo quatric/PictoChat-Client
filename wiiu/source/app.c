@@ -143,6 +143,7 @@ static void enter_lobby(void)
     screen = SCR_LOBBY;
     fade = 0;
     room_index = -1;
+    join_wait = 0;
 }
 
 static void handle_events(void)
@@ -198,6 +199,7 @@ static void handle_events(void)
         case EV_LEFT_ROOM: /* the server moved us out */
             if (room_index >= 0 || left_room >= 0)
                 log_add_banner(IMG_LEAVE_A + (room_index >= 0 ? room_index : left_room), my_name, 82);
+            left_room = -1;
             if (screen == SCR_ROOM) enter_lobby();
             break;
         case EV_CLOSED:

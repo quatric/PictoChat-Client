@@ -79,7 +79,7 @@ static int exif_orientation(const unsigned char *d, size_t size)
 #define U16(p) (le ? (p)[0] | (p)[1] << 8 : (p)[0] << 8 | (p)[1])
 #define U32(p) (le ? (u32)((p)[0] | (p)[1] << 8 | (p)[2] << 16 | (u32)(p)[3] << 24) : (u32)((u32)(p)[0] << 24 | (p)[1] << 16 | (p)[2] << 8 | (p)[3]))
             u32 ifd = U32(t + 4);
-            if (ifd + 2 > tlen) return 1;
+            if (ifd > tlen || tlen - ifd < 2) return 1;
             int n = U16(t + ifd);
             for (int e = 0; e < n && ifd + 2 + (e + 1) * 12 <= tlen; e++) {
                 const unsigned char *ent = t + ifd + 2 + e * 12;
@@ -134,8 +134,10 @@ static image_t *decode_bmp(const unsigned char *d, size_t size)
     if (w <= 0 || h <= 0 || w > 8000 || h > 8000 || (comp != 0 && comp != 3)) return NULL;
     if (bpp != 8 && bpp != 24 && bpp != 32) return NULL;
     size_t stride = ((size_t)w * bpp / 8 + 3) & ~3u;
-    if (off + stride * h > size) return NULL;
-    const unsigned char *pal = d + 14 + le32(d + 14);
+    if (off > size || stride * h > size - off) return NULL;
+    u32 dib = le32(d + 14);
+    if (bpp == 8 && (dib < 40 || dib > size - 14 || 256u * 4 > size - 14 - dib)) return NULL;
+    const unsigned char *pal = d + 14 + dib;
     image_t *img = image_new(w, h);
     if (!img) return NULL;
     for (int y = 0; y < h; y++) {
@@ -178,6 +180,7 @@ static image_t *decode_gif(const unsigned char *d, size_t size)
         }
         if (d[p] != 0x2C || p + 10 > size) return NULL;
         int fx = le16(d + p + 1), fy = le16(d + p + 3), fw = le16(d + p + 5), fh = le16(d + p + 7);
+        if (fw <= 0 || fh <= 0 || fw > 8000 || fh > 8000) return NULL;
         int flags = d[p + 9];
         p += 10;
         u32 *pal = global;

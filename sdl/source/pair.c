@@ -74,7 +74,8 @@ static void *pair_thread(void *arg)
             cJSON *t = cJSON_GetObjectItemCaseSensitive(o, "token");
             if (cJSON_IsString(t)) {
                 token = strdup(t->valuestring);
-                state = PAIR_DONE;
+                if (token) state = PAIR_DONE;
+                else fail("Out of memory.");
             } else {
                 fail("PictoCard sent an unexpected answer.");
             }

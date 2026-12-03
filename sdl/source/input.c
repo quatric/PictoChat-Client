@@ -90,6 +90,11 @@ void input_poll(input_t *in)
         switch (e.type) {
         case SDL_QUIT: quit_requested = 1; break;
         case SDL_CONTROLLERDEVICEADDED: SDL_GameControllerOpen(e.cdevice.which); break;
+        case SDL_CONTROLLERDEVICEREMOVED: {
+            SDL_GameController *c = SDL_GameControllerFromInstanceID(e.cdevice.which);
+            if (c) SDL_GameControllerClose(c);
+            break;
+        }
         case SDL_MOUSEBUTTONDOWN:
             if (e.button.button != SDL_BUTTON_LEFT) break;
             stylus_down = pressed = touch_mode = 1;

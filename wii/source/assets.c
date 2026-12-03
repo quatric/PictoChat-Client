@@ -72,10 +72,16 @@ static void *loader(void *arg)
 
 void assets_start(void)
 {
+    for (int i = 0; i < IMG_COUNT; i++) { image_free(img[i]); img[i] = NULL; }
+    for (int i = 0; i < SND_COUNT; i++) { free(sounds[i]); sounds[i] = NULL; sound_bytes[i] = 0; }
     done_count = 0;
     failed = 0;
     error[0] = 0;
-    LWP_CreateThread(&thread, loader, NULL, NULL, 64 * 1024, 50);
+    if (LWP_CreateThread(&thread, loader, NULL, NULL, 64 * 1024, 50) < 0) {
+        thread = LWP_THREAD_NULL;
+        failed = 1;
+        done_count = TOTAL;
+    }
 }
 
 int assets_progress(void)

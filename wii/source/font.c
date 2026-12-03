@@ -92,15 +92,17 @@ static glyph_t *glyph(int font, int size, u32 cp)
     g->h = bm->rows;
     if (g->w && g->h) {
         g->alpha = malloc(g->w * g->h);
-        for (int y = 0; y < g->h; y++)
-            for (int x = 0; x < g->w; x++) {
-                u8 a;
-                if (bm->pixel_mode == FT_PIXEL_MODE_MONO)
-                    a = (bm->buffer[y * bm->pitch + (x >> 3)] & (0x80 >> (x & 7))) ? 255 : 0;
-                else
-                    a = bm->buffer[y * bm->pitch + x];
-                g->alpha[y * g->w + x] = a;
-            }
+        if (g->alpha) {
+            for (int y = 0; y < g->h; y++)
+                for (int x = 0; x < g->w; x++) {
+                    u8 a;
+                    if (bm->pixel_mode == FT_PIXEL_MODE_MONO)
+                        a = (bm->buffer[y * bm->pitch + (x >> 3)] & (0x80 >> (x & 7))) ? 255 : 0;
+                    else
+                        a = bm->buffer[y * bm->pitch + x];
+                    g->alpha[y * g->w + x] = a;
+                }
+        }
     }
     return g;
 }

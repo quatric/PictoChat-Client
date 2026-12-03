@@ -70,6 +70,8 @@ static void loader(void *arg)
 
 void assets_start(void)
 {
+    for (int i = 0; i < IMG_COUNT; i++) { image_free(img[i]); img[i] = NULL; }
+    for (int i = 0; i < SND_COUNT; i++) { linearFree(sounds[i]); sounds[i] = NULL; sound_bytes[i] = 0; }
     done_count = 0;
     failed = 0;
     error[0] = 0;
