@@ -341,6 +341,10 @@ int http_request(const char *method, const char *url, const char *content_type, 
 
     size_t cap = 16384, len = 0;
     buf = malloc(cap + 1);
+    if (!buf) {
+        fail(res, "Out of memory.", 0);
+        goto done;
+    }
     for (;;) {
         if (len + 4096 > cap) {
             if (cap >= 8 * 1024 * 1024) break;
