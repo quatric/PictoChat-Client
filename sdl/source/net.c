@@ -118,7 +118,12 @@ static int sock_send(void *ctx, const unsigned char *buf, size_t len)
 {
     int fd = (int)(intptr_t)ctx;
     if (wait_fd(fd, POLLOUT) < 0) return MBEDTLS_ERR_SSL_TIMEOUT;
-    int ret = send(fd, (const char *)buf, len > 16384 ? 16384 : (int)len, 0);
+#ifdef MSG_NOSIGNAL
+    int flags = MSG_NOSIGNAL; /* a server that hung up must not kill the app with SIGPIPE */
+#else
+    int flags = 0; /* macOS/iOS: SO_NOSIGPIPE is set on the socket instead */
+#endif
+    int ret = send(fd, (const char *)buf, len > 16384 ? 16384 : (int)len, flags);
     if (ret < 0 && sock_wouldblock(sock_err())) return MBEDTLS_ERR_SSL_WANT_WRITE;
     return ret < 0 ? ERR_SEND_FAILED : ret;
 }
@@ -248,6 +253,9 @@ static int conn_open(conn_t *c, int tls, const char *host, int port, char *err, 
         snprintf(err, err_len, "Could not open a network connection (%d).", -sock_err());
         return -1;
     }
+#ifdef SO_NOSIGPIPE
+    setsockopt(c->fd, SOL_SOCKET, SO_NOSIGPIPE, &(int){ 1 }, sizeof(int));
+#endif
     int ret = connect(c->fd, (struct sockaddr *)&sa, sizeof sa);
     if (ret < 0) {
         ret = -sock_err();
