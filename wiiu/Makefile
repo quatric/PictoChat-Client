@@ -56,6 +56,12 @@ ifeq ($(AUTOTEST),1)
  CFLAGS += -DAUTOTEST
 endif
 
+# NETTEST=1 builds the LAN bridge test: a DS Room runs next to pict.chat over a LAN adapter
+NETTEST	?=	0
+ifeq ($(NETTEST),1)
+ CFLAGS += -DNETTEST
+endif
+
 #-------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level
 # containing include and lib

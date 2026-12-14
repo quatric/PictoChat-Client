@@ -11,6 +11,7 @@
 #include "assets.h"
 #include "chat.h"
 #include "compose.h"
+#include "ds_room.h"
 #include "font.h"
 #include "gfx.h"
 #include "input.h"
@@ -61,6 +62,7 @@ static int private_room;
 static int fade;                          /* 0..255 */
 static int closed_y;
 static screen_t closed_from;
+static int ds_mode;  /* a local room for DS consoles, instead of pict.chat */
 static int join_wait;                     /* frames since asking to join */
 
 /* name entry */
@@ -110,6 +112,15 @@ static int in_rect(float x, float y, int rx, int ry, int rw, int rh)
 
 static void begin_connect(void)
 {
+    if (ds_room_used()) {
+        /* WD keeps the WiFi chip until the next boot */
+        snprintf(status, sizeof status, "Please restart PictoChat to go online after a DS room.");
+        sound_play(SND_ERROR);
+        screen = SCR_SETUP;
+        return;
+    }
+    ds_mode = 0;
+    box_ds_tab(0);
     if (net_ok != 0) net_ok = net_start(net_ip, sizeof net_ip);
     if (net_ok != 0) {
         snprintf(status, sizeof status, "The Wii U is not connected to the Internet.");
@@ -146,10 +157,121 @@ static void enter_lobby(void)
     join_wait = 0;
 }
 
+/* ── DS Room: PictoChat for DS and 3DS consoles, over the WD wireless driver ── */
+
+static int swatch_index(u32 color)
+{
+    for (int i = 0; i < 16; i++)
+        if (SWATCHES[i] == color) return i;
+    return 0;
+}
+
+/* The DS room: the lobby lists rooms A to D, and joining one starts hosting it */
+static void begin_ds_room(void)
+{
+    chat_disconnect();
+    snprintf(my_name, sizeof my_name, "%s", settings.name);
+    my_color = settings.color;
+    status[0] = 0;
+    ds_mode = 1;
+    box_ds_tab(1);
+    room_shift = room_shift_target = 0;
+    sound_play(SND_START_APP);
+    enter_lobby();
+}
+
+#ifdef NETTEST
+#include "libogc_compat.h"
+/* The LAN bridge test: pict.chat stays online over a LAN adapter while a DS
+ * Room runs. nt_main probes the Internet and counts the replies; DS Room A
+ * starts once they come back. Logs go to OSReport, which only a dev tool reads. */
+#include <stdarg.h>
+#include <coreinit/debug.h>
+static void nlog(const char *fmt, ...)
+{
+    char b[240];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(b, sizeof b, fmt, ap);
+    va_end(ap);
+    OSReport("nettest %u %s\n", (unsigned)(ticks_to_millisecs(gettime()) % 1000000), b);
+}
+static volatile int nt_ok;
+static lwp_t nt_thread;
+static u8 nt_stack[0x10000] __attribute__((aligned(32)));
+static void *nt_main(void *arg)
+{
+    char ip[32] = "";
+    int r = net_start(ip, sizeof ip);
+    nlog("net_start %d ip %s", r, ip);
+    for (int i = 0;; i++) {
+        const char *url = i & 1 ? "https://pict.chat/" : "http://www.msftconnecttest.com/connecttest.txt";
+        http_response res;
+        memset(&res, 0, sizeof res);
+        u64 t = gettime();
+        int ret = http_request("GET", url, NULL, NULL, 0, &res, NULL);
+        nlog("probe %d %s ret %d status %d %u ms %s | ds %d", i, i & 1 ? "https" : "http", ret, res.status,
+             (unsigned)ticks_to_millisecs(gettime() - t), res.error, ds_room_active());
+        if (res.status) nt_ok++;
+        http_response_free(&res);
+        ds_sleep_us(3000 * 1000);
+    }
+    return arg;
+}
+
+static int from_ds;
+static int bridging(void) { return !ds_mode && ds_room_active(); }
+
+static void nettest_step(void)
+{
+    static int started;
+    if (!started) {
+        started = 1;
+        nlog("start");
+        LWP_CreateThread(&nt_thread, nt_main, NULL, nt_stack, sizeof nt_stack, 40);
+    }
+    /* Once pict.chat is connected, host DS Room A next to it without leaving
+     * pict.chat. The screen stays on pict.chat; both sides see each other. */
+    static int tries;
+    int online = !ds_mode && (screen == SCR_LOBBY || screen == SCR_ROOM);
+    if (online && !ds_room_active() && nt_ok >= 2 && tries < 5 && frame % 300 == 0) {
+        char why[96] = "";
+        tries++;
+        int r = ds_room_start(0, settings.name, swatch_index(settings.color), why, sizeof why);
+        nlog("DS room A start (try %d, screen %d) -> %d active %d '%s'", tries, screen, r, ds_room_active(), why);
+    }
+    /* While bridged, this Wii U and the DSes get the DS-sized name tab */
+    box_ds_tab(ds_mode || bridging());
+}
+#endif
+
+static int poll_event(chat_event *ev)
+{
+#ifdef NETTEST
+    from_ds = 0;
+    while (bridging() && ds_room_poll(ev)) {
+        if (ev->type == EV_PLAYER_JOINED || ev->type == EV_PLAYER_LEFT || ev->type == EV_MESSAGE) {
+            from_ds = 1;
+            return 1;
+        }
+    }
+#endif
+    return ds_mode ? ds_room_poll(ev) : chat_poll(ev);
+}
+
+static void send_message(const pc_msg *m)
+{
+    if (ds_mode) ds_room_send(m);
+    else chat_send(m);
+#ifdef NETTEST
+    if (bridging()) ds_room_send(m);
+#endif
+}
+
 static void handle_events(void)
 {
     chat_event ev;
-    while (chat_poll(&ev)) {
+    while (poll_event(&ev)) {
         TLOG("event %d %s", ev.type, ev.name);
         switch (ev.type) {
         case EV_OPEN:
@@ -192,6 +314,11 @@ static void handle_events(void)
             break;
         case EV_MESSAGE:
             if (stage_view() == VIEW_BOTTOM) unread++;
+#ifdef NETTEST
+            if (bridging() && !from_ds) ds_room_send(&ev.msg);
+            if (!ds_mode && !from_ds) log_add_web_message(&ev.msg);
+            else
+#endif
             log_add_message(&ev.msg);
             pc_msg_free(&ev.msg);
             sound_play(SND_RECEIVE);
@@ -220,7 +347,12 @@ static void handle_events(void)
 
 static void leave_room(void)
 {
-    chat_leave();
+    if (ds_mode) {
+        ds_room_stop();
+        log_add_banner(IMG_LEAVE_A + room_index, my_name, 82);
+    } else {
+        chat_leave();
+    }
     sound_play(SND_LEAVE_ROOM);
     left_room = room_index;
     enter_lobby();
@@ -233,6 +365,9 @@ static void leave_room(void)
 #define SWATCH_Y 262
 #define DARK_Y 298
 #define JOIN_Y 322
+#define JOIN_X 14
+#define DS_X 132
+#define JOIN_W 110
 
 static void toggle_dark(void)
 {
@@ -264,7 +399,11 @@ static void setup_touch(int phase, float x, float y)
         toggle_dark();
         return;
     }
-    if (in_rect(x, y, 64, JOIN_Y, 128, 26)) {
+    if (in_rect(x, y, DS_X, JOIN_Y, JOIN_W, 26)) {
+        begin_ds_room();
+        return;
+    }
+    if (in_rect(x, y, JOIN_X, JOIN_Y, JOIN_W, 26)) {
         if (!settings.name[0]) {
             sound_play(SND_ERROR);
             snprintf(status, sizeof status, "Choose a name first.");
@@ -344,7 +483,7 @@ static void name_touch(int phase, float x, float y)
 static void lobby_touch(int phase, float x, float y)
 {
     if (phase != TOUCH_UP || fade < 255 || join_wait > 0) return;
-    if (in_rect(x, y, 233, 337, 21, 21)) {
+    if (!ds_mode && in_rect(x, y, 233, 337, 21, 21)) {
         room_shift_target = room_shift_target ? 0 : 32;
         sound_play(SND_SCROLL);
         return;
@@ -353,6 +492,17 @@ static void lobby_touch(int phase, float x, float y)
         int ry = 224 + i * 32 - room_shift;
         if (ry < 224 || ry + 32 > 352) continue;
         if (in_rect(x, y, 31, ry, 192, 32)) {
+            if (ds_mode) {
+                if (i == 4) return;
+                if (ds_room_start(i, my_name, swatch_index(my_color), status, sizeof status) < 0) {
+                    sound_play(SND_ERROR);
+                    screen = SCR_SETUP;
+                    return;
+                }
+                join_wait = 1;
+                sound_play(SND_KEY_UP);
+                return;
+            }
             if (i < 4 && counts[i] >= 16) {
                 sound_play(SND_ERROR);
                 return;
@@ -385,7 +535,7 @@ static void room_touch(int phase, float x, float y)
 static void send_now(void)
 {
     if (compose_send() == COMPOSE_SENT) {
-        chat_send(compose_last_sent());
+        send_message(compose_last_sent());
         log_add_message(compose_last_sent());
         log_scroll_end();
     }
@@ -441,7 +591,7 @@ static void handle_keyboard(void)
                 sound_play(SND_KEY_UP);
             }
         } else if (screen == SCR_SETUP) {
-            if (k.code == KEY_ENTER || k.code == KEY_KP_ENTER) setup_touch(TOUCH_UP, 70, JOIN_Y + 5);
+            if (k.code == KEY_ENTER || k.code == KEY_KP_ENTER) setup_touch(TOUCH_UP, JOIN_X + 5, JOIN_Y + 5);
         }
     }
 }
@@ -505,7 +655,8 @@ static void handle_input(const input_t *in)
     /* buttons */
     switch (screen) {
     case SCR_SETUP:
-        if (in->down & BTN_PLUS) setup_touch(TOUCH_UP, 70, JOIN_Y + 5);
+        if (in->down & BTN_PLUS) setup_touch(TOUCH_UP, JOIN_X + 5, JOIN_Y + 5);
+        if (in->down & BTN_MINUS) setup_touch(TOUCH_UP, DS_X + 5, JOIN_Y + 5);
         if (in->down & BTN_1) toggle_dark();
         if (in->down & BTN_2) cycle_layout();
         if (in->down & BTN_HOME) quit = 1;
@@ -528,10 +679,12 @@ static void handle_input(const input_t *in)
     case SCR_LOBBY:
         if (in->down & (BTN_HOME | BTN_B)) {
             chat_disconnect();
+            ds_mode = 0;
+            box_ds_tab(0);
             screen = SCR_SETUP;
         }
         if (in->down & BTN_2) cycle_layout();
-        if ((in->pointer || in->touch_mode) && (in->down & (BTN_UP | BTN_DOWN))) {
+        if (!ds_mode && (in->pointer || in->touch_mode) && (in->down & (BTN_UP | BTN_DOWN))) {
             room_shift_target = (in->down & BTN_DOWN) ? 32 : 0;
             sound_play(SND_SCROLL);
         }
@@ -603,7 +756,8 @@ static void draw_setup(void)
     gfx_fill(21, DARK_Y + 1, 9, 9, 0xFBFBFB);
     if (settings.dark) gfx_fill(23, DARK_Y + 3, 5, 5, 0x000000);
     ds_text(36, DARK_Y, 0x000000, "Dark Mode");
-    button(64, JOIN_Y, 128, 26, "Join PictoChat", c, touching && in_rect(touch_x, touch_y, 64, JOIN_Y, 128, 26));
+    button(JOIN_X, JOIN_Y, JOIN_W, 26, "Join PictoChat", c, touching && in_rect(touch_x, touch_y, JOIN_X, JOIN_Y, JOIN_W, 26));
+    button(DS_X, JOIN_Y, JOIN_W, 26, "DS Room", c, touching && in_rect(touch_x, touch_y, DS_X, JOIN_Y, JOIN_W, 26));
     if (status[0]) {
         int starts[3], lens[3];
         int n = text_wrap(FONT_DS, 10, status, 230, starts, lens, 3);
@@ -638,10 +792,10 @@ static void draw_lobby(void)
     draw_top_screen();
     stage_blit(img[IMG_BOTTOM_SCREEN], 0, 192, 0xFFFFFF, 255);
     int a = fade;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < (ds_mode ? 4 : 5); i++) {
         int ry = 224 + i * 32 - room_shift;
         stage_blit(img[IMG_ROOM_A + i], 31, ry, 0xFFFFFF, a);
-        if (i < 4) {
+        if (i < 4 && !ds_mode) {
             char n[8];
             snprintf(n, sizeof n, "%d/16", counts[i]);
             ds_text(161, 234 + i * 32 - room_shift, 0x000000, n);
@@ -649,7 +803,7 @@ static void draw_lobby(void)
     }
     stage_blit(img[IMG_CHOOSE], 0, 192, 0xFFFFFF, a);
     stage_blit(img[IMG_CHOOSE_MASK], 0, 192, dk(my_color), a);
-    if (img[IMG_SCROLL]) {
+    if (img[IMG_SCROLL] && !ds_mode) {
         /* the arrow flips once the list has scrolled */
         image_t *s = img[IMG_SCROLL];
         for (int y = 0; y < s->h; y++)
@@ -816,13 +970,13 @@ static const char *const ROOM_HINTS[] = {
 };
 static const char *const LOBBY_HINTS[] = { "Touch", "Select", "X / 2", "Layout", "B", "Back", "HOME", "Back" };
 static const char *const MENU_HINTS[] = { "Touch", "Select", "X / 2", "Layout", "B", "Back", "HOME", "Quit" };
-static const char *const SETUP_HINTS[] = { "Touch", "Select", "+", "Join", "Y / 1", "Dark Mode", "X / 2", "Layout", "HOME", "Quit" };
+static const char *const SETUP_HINTS[] = { "Touch", "Select", "+", "Join", "-", "DS Room", "Y / 1", "Dark Mode", "X / 2", "Layout", "HOME", "Quit" };
 
 static const char *const *hints_for_screen(int *count)
 {
     if (screen == SCR_ROOM) { *count = 16; return ROOM_HINTS; }
     if (screen == SCR_LOBBY) { *count = 8; return LOBBY_HINTS; }
-    if (screen == SCR_SETUP) { *count = 10; return SETUP_HINTS; }
+    if (screen == SCR_SETUP) { *count = 12; return SETUP_HINTS; }
     *count = 8;
     return MENU_HINTS;
 }
@@ -1099,6 +1253,9 @@ static void draw(void)
 static void update(void)
 {
     frame++;
+#ifdef NETTEST
+    nettest_step();
+#endif
     switch (screen) {
     case SCR_LOADING: {
         if (frame == 2) assets_start();
@@ -1195,5 +1352,6 @@ void app_run(void)
     pair_cancel();
     TLOG("quit: chat");
     chat_disconnect();
+    ds_room_stop();
     TLOG("quit: done");
 }
