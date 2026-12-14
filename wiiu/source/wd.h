@@ -341,6 +341,7 @@ typedef struct __attribute__((aligned(32))) __attribute__((__packed__)) WD_GameI
 
 int NCD_LockWirelessDriver();
 int NCD_UnlockWirelessDriver(int lockid);
+extern int wd_open_error;
 int WD_Init(u8 mode);
 void WD_Deinit();
 int WD_GetInfo(WDInfo* inf);

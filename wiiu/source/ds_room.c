@@ -283,9 +283,10 @@ int ds_room_start(int room, const char *name, int color_index, char *why, int wh
     }
     s32 ret = WD_Init(DSCommunications);
     if (ret < 0) {
+        int had_lock = lock_id;
         if (lock_id >= 0) NCD_UnlockWirelessDriver(lock_id);
         lock_id = -1;
-        snprintf(why, why_len, "The DS wireless mode didn't start (%d).", (int)ret);
+        snprintf(why, why_len, "The DS wireless mode didn't start (WD open %d, lock %d).", wd_open_error, had_lock);
         return -1;
     }
 

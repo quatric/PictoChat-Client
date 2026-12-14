@@ -94,10 +94,16 @@ void WD_SetDefaultScanParameters(ScanParameters* set) {
     memset(set->SSIDMatchMask, 0xff, 6);
 }
 
+int wd_open_error;  /* what IOS_Open said when WD_Init failed */
+
 int WD_Init(u8 mode) {
     if(wd_fd < 0) {
         wd_fd = IOS_Open("/dev/net/wd/command", 0x10000 | mode);
-        if (wd_fd < 0) return WD_UINITIALIZED;
+        if (wd_fd < 0) {
+            wd_open_error = wd_fd;
+            wd_fd = -1;
+            return WD_UINITIALIZED;
+        }
     }
     return wd_fd;
 }
