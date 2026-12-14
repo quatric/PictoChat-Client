@@ -15,9 +15,7 @@
 
 u32 dsmsg_color(int v)
 {
-    if (v <= 0 || v == 2) return 0xFBFBFB;
-    if (v == 1) return 0x000000;
-    return rainbow(((v - RAINBOW_ZERO) * RAINBOW_STEP + 360) % 360);
+    return PEN_COLORS[v < 0 || v > 15 ? 0 : v];
 }
 
 void dsmsg_tiles_to_pixels(const u8 *tiles, int rows, u8 *pixels)
@@ -47,26 +45,22 @@ void dsmsg_pixels_to_tiles(const u8 *pixels, int rows, u8 *tiles)
     }
 }
 
-/* Plain pixels become the pen, coloured ones the rainbow value nearest
- * their hue, the background and the eraser nothing */
+/* Each pixel becomes the palette colour nearest to it: the paper and the
+ * eraser are 0, black the pen, and the DS's colours their own numbers */
 static u8 quantize(u32 c)
 {
     int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
-    int mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
-    int mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-    if (mx - mn < 64) return (r + g + b) / 3 < 128 ? 1 : 0;
-    int d = mx - mn, h;
-    if (mx == r) h = 60 * (g - b) / d;
-    else if (mx == g) h = 120 + 60 * (b - r) / d;
-    else h = 240 + 60 * (r - g) / d;
-    h = (h + 360) % 360;
-    /* the values sit at hues -84..252; past halfway to -84 (+360) wrap round */
-    int last = (15 - RAINBOW_ZERO) * RAINBOW_STEP, first = (RAINBOW_FIRST - RAINBOW_ZERO) * RAINBOW_STEP + 360;
-    if (h > (last + first) / 2) h -= 360;
-    int v = RAINBOW_ZERO + (h >= 0 ? (h + RAINBOW_STEP / 2) / RAINBOW_STEP : -((-h + RAINBOW_STEP / 2) / RAINBOW_STEP));
-    if (v < RAINBOW_FIRST) v = RAINBOW_FIRST;
-    if (v > 15) v = 15;
-    return v;
+    int best = 0, best_d = 0x7FFFFFFF;
+    for (int i = 0; i < 16; i++) {
+        int dr = r - (int)((PEN_COLORS[i] >> 16) & 0xFF), dg = g - (int)((PEN_COLORS[i] >> 8) & 0xFF),
+            db = b - (int)(PEN_COLORS[i] & 0xFF);
+        int d = dr * dr + dg * dg + db * db;
+        if (d < best_d) {
+            best_d = d;
+            best = i;
+        }
+    }
+    return best;
 }
 
 int dsmsg_render(const pc_msg *m, u8 *pixels)

@@ -193,7 +193,7 @@ static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ?
 void ops_draw(const pc_op *ops, int n, int ox, int oy, int clip_lines)
 {
     (void)clip_lines;
-    int width = 2, mode = 0, deg = 0, have = 0; /* mode: 0 pen, 1 eraser, 2 rainbow */
+    int width = 2, mode = 0, deg = 0, have = 0, cidx = 0; /* mode: 0 pen, 1 eraser, 2 rainbow, 3 palette colour cidx */
     float px = 0, py = 0;
     for (int i = 0; i < n; i++) {
         float x = clampf(ops[i].x, 22, 254), y = clampf(ops[i].y, 208, 291);
@@ -203,9 +203,12 @@ void ops_draw(const pc_op *ops, int n, int ox, int oy, int clip_lines)
         }
         switch (ops[i].type) {
         case OP_LINE: {
-            u32 color = mode == 1 ? 0xFBFBFB : mode == 2 ? dk(rainbow(deg)) : 0x000000;
+            u32 color = mode == 1 ? 0xFBFBFB
+                      : mode == 2 ? dk(rainbow(deg))
+                      : mode == 3 ? (cidx <= 1 ? PEN_COLORS[cidx] : dk(PEN_COLORS[cidx]))
+                                  : 0x000000;
             if (mode == 2) deg = (deg + 12) % 360;
-            int w = width + (mode == 1 && width == 2);
+            int w = width + ((mode == 1 || (mode == 3 && cidx == 0)) && width == 2);
             if (have) stage_line(px + ox, py + oy, x + ox, y + oy, w, color);
             px = x;
             py = y;
@@ -223,6 +226,10 @@ void ops_draw(const pc_op *ops, int n, int ox, int oy, int clip_lines)
         case OP_PEN: mode = 0; break;
         case OP_ERASER: mode = 1; break;
         case OP_RAINBOW: mode = 2; break;
+        case OP_COLOR:
+            cidx = (int)ops[i].x;
+            mode = cidx >= 0 && cidx < 16 ? 3 : 0;
+            break;
         }
     }
 }

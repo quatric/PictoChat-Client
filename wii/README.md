@@ -33,6 +33,8 @@ The Wii Remote pointer is the stylus: point and hold **A** to draw, or tap keys,
 | Left / Right | Pen size / pen, rainbow pen, eraser | |
 | HOME | Leave the room | Quit |
 
+**Pen colour:** hold the pen icon for half a second to open the DS's 16 pen colours (Blank, Black, Grey, Magenta, Pink, Red, Orange, Amber, Yellow, Lime, Green, Aqua, Sky blue, Blue, Deep blue and Violet). Touch a swatch, or release over it, to pick it; tapping the pen icon goes back to black. PictoChat Online only has black, rainbow and eraser ink, so everyone there sees a coloured drawing in black (Blank as the eraser); DS consoles in a DS Room see the colours.
+
 Zooming shows one screen at twice the size, which makes the keyboard much easier to hit. While the bottom screen is zoomed, the HUD counts the messages that came in so you know to look up. Renew (copy the message you're looking at) is the button under Send on the touch screen.
 
 Every controller that GlowWii supports works too: the Classic Controller, GameCube controller, Wii U GamePad and Pro Controller (on Wii U) and DualShock 3. Without a pointer, the D-Pad or stick moves the cursor. A USB mouse moves the pointer too.

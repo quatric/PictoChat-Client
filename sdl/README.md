@@ -11,6 +11,8 @@ One SDL2 client for **macOS, Windows, Linux, iOS and Android**, built from the s
 | Game controller | As on the Switch: A, B, X = layout, Y = dark mode, Start/R = +, L = −, Back = HOME |
 | Android Back button | Leaves the room |
 
+**Pen colour:** hold the pen icon for half a second to open the DS's 16 pen colours (Blank, Black, Grey, Magenta, Pink, Red, Orange, Amber, Yellow, Lime, Green, Aqua, Sky blue, Blue, Deep blue and Violet). Touch a swatch, or release over it, to pick it; tapping the pen icon goes back to black. PictoChat Online only has black, rainbow and eraser ink, so everyone there sees a coloured drawing in black (Blank as the eraser); DS consoles in a DS Room see the colours.
+
 Settings live in `settings.txt` in the app's folder: `~/Library/Application Support/PictoChat` on macOS, `~/.local/share/PictoChat` on Linux, `%APPDATA%\PictoChat` on Windows, and the app's own storage on iOS and Android. The keys are the same as on the consoles (`name`, `color`, `chat`, `site`, `pair`, `captcha`, `volume`, `dark`, `layout`), plus `ds_iface` on Linux.
 
 ## Real DS consoles (Linux)

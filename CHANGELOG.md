@@ -2,6 +2,9 @@
 
 ## 1.5.0 (unreleased)
 
+**All platforms**
+- Hold the pen icon to choose the pen's colour from the DS's 16 colours. A tap on the pen still switches between black and rainbow. PictoChat Online has no coloured ink, so everyone there sees a coloured drawing in black; DS rooms (Wii, Linux) keep the colours. The DS room's pictures now use these exact colours.
+
 **macOS, Windows, Linux, iOS and Android** (new)
 - PictoChat now runs on computers and phones too, from one SDL2 client in `sdl/`. The mouse or a finger is the stylus, the keyboard types, and game controllers work like on the Switch.
 - Linux: with a second Wi-Fi adapter in monitor mode, PictoChat hosts a room for real Nintendo DS consoles, on its own or next to a PictoChat Online room (the Wii's DS Room, done in software). Not yet tried with a real DS.

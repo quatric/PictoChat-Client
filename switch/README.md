@@ -33,6 +33,8 @@ The touch screen (handheld mode) is the stylus: touch and drag to draw, or tap k
 | Left / Right | Pen size / pen, rainbow pen, eraser | |
 | − | Leave the room | Quit |
 
+**Pen colour:** hold the pen icon for half a second to open the DS's 16 pen colours (Blank, Black, Grey, Magenta, Pink, Red, Orange, Amber, Yellow, Lime, Green, Aqua, Sky blue, Blue, Deep blue and Violet). Touch a swatch, or release over it, to pick it; tapping the pen icon goes back to black. PictoChat Online only has black, rainbow and eraser ink, so everyone there sees a coloured drawing in black (Blank as the eraser).
+
 The Home button belongs to the system, so − leaves the room and quits. Renew (copy the message you're looking at) is the button under Send on the touch screen.
 
 ## Screen layouts

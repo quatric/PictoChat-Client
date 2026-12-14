@@ -40,6 +40,8 @@ The stylus works like on a DS: draw in the box, tap keys, tools and rooms, or dr
 | START | Leave the room | Back, or quit on the first screen |
 | SELECT | Fill the screens / pixel for pixel | Same |
 
+**Pen colour:** hold the pen icon for half a second to open the DS's 16 pen colours (Blank, Black, Grey, Magenta, Pink, Red, Orange, Amber, Yellow, Lime, Green, Aqua, Sky blue, Blue, Deep blue and Violet). Touch a swatch, or release over it, to pick it; tapping the pen icon goes back to black. PictoChat Online only has black, rainbow and eraser ink, so everyone there sees a coloured drawing in black (Blank as the eraser).
+
 The Circle Pad (and the C-Stick on a New 3DS) works like the D-Pad.
 
 In private rooms (Chat Room E), send `!join` followed by a room code to move to another private room. pict.chat's other commands (`!list`, `!tripcode`, `!block`) work too.

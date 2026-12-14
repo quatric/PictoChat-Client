@@ -78,9 +78,15 @@ void chat_send(const pc_msg *m)
     cJSON *drawing = cJSON_AddArrayToObject(msg, "drawing");
     for (int i = 0; i < m->nops; i++) {
         cJSON *op = cJSON_CreateObject();
-        cJSON_AddNumberToObject(op, "x", m->ops[i].x);
+        int type = m->ops[i].type;
+        float ox = m->ops[i].x;
+        if (type == OP_COLOR) {
+            type = ox == 0 ? OP_ERASER : OP_PEN;
+            ox = 0;
+        }
+        cJSON_AddNumberToObject(op, "x", ox);
         cJSON_AddNumberToObject(op, "y", m->ops[i].y);
-        cJSON_AddNumberToObject(op, "type", m->ops[i].type);
+        cJSON_AddNumberToObject(op, "type", type);
         cJSON_AddItemToArray(drawing, op);
     }
     cJSON *tbs = cJSON_AddArrayToObject(msg, "textboxes");
@@ -114,7 +120,7 @@ int pc_msg_valid(const pc_msg *m)
     for (int i = 0; i < m->ntbs; i++)
         for (const char *c = m->tbs[i].text; c && *c; c++)
             if (!isspace((unsigned char)*c)) text = 1;
-    if (m->nops == 2 && (m->ops[1].type == OP_ERASER || m->ops[1].type == OP_RAINBOW)) return text;
+    if (m->nops == 2 && (m->ops[1].type == OP_ERASER || m->ops[1].type == OP_RAINBOW || m->ops[1].type == OP_COLOR)) return text;
     if (m->nops > 1) return 1;
     return text;
 }
@@ -124,16 +130,23 @@ void pc_ops_cleanup(pc_op *ops, int *count)
     /* runs of size changes (3/4) or ink changes (5/6/7) keep only their last entry,
      * and an entry that repeats the current state is dropped */
     int n = *count, w = 0;
-    int prev_ink = OP_PEN, prev_size = -1;
+    int prev_ink = OP_PEN, prev_size = -1, prev_col = -1;
     for (int i = 0; i < n; i++) {
         int t = ops[i].type;
-        int size = t == OP_BIG || t == OP_SMALL, ink = t == OP_PEN || t == OP_ERASER || t == OP_RAINBOW;
+        int size = t == OP_BIG || t == OP_SMALL,
+            ink = t == OP_PEN || t == OP_ERASER || t == OP_RAINBOW || t == OP_COLOR;
         if (size && i + 1 < n && (ops[i + 1].type == OP_BIG || ops[i + 1].type == OP_SMALL)) continue;
-        if (ink && i + 1 < n && (ops[i + 1].type == OP_PEN || ops[i + 1].type == OP_ERASER || ops[i + 1].type == OP_RAINBOW))
+        if (ink && i + 1 < n &&
+            (ops[i + 1].type == OP_PEN || ops[i + 1].type == OP_ERASER || ops[i + 1].type == OP_RAINBOW ||
+             ops[i + 1].type == OP_COLOR))
             continue;
-        if (t == prev_ink || t == prev_size) continue;
+        /* a colour is the same ink only when its number is too */
+        if (t == OP_COLOR ? prev_ink == OP_COLOR && (int)ops[i].x == prev_col : t == prev_ink || t == prev_size) continue;
         if (size) prev_size = t;
-        else if (ink) prev_ink = t;
+        else if (ink) {
+            prev_ink = t;
+            if (t == OP_COLOR) prev_col = (int)ops[i].x;
+        }
         ops[w++] = ops[i];
     }
     *count = w;

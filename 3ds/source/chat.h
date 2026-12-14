@@ -14,12 +14,24 @@ enum {
     OP_PEN = 5,       /* black ink */
     OP_ERASER = 6,
     OP_RAINBOW = 7,
+    OP_COLOR = 8,     /* ink of palette colour x (0..15, PEN_COLORS); pict.chat only gets black or the eraser */
 };
 
 typedef struct {
     float x, y;
     int type;
 } pc_op;
+
+/* The pen's 16 colours, numbered as the DS numbers its picture pixels */
+static const u32 PEN_COLORS[16] = {
+    0xFBFBFB, 0x000000, 0xD0C8C0, 0xE800E8, 0xF80088, 0xF80028, 0xF84800, 0xF8A000,
+    0xE0F000, 0x80F800, 0x10F820, 0x00F8B8, 0x00C0F8, 0x0078F8, 0x0030F8, 0x2800F8,
+};
+static const char *const PEN_NAMES[16] = {
+    "Blank (paper)", "Black", "Grey", "Magenta", "Pink", "Red", "Orange", "Amber",
+    "Yellow", "Lime", "Green", "Aqua", "Sky blue", "Blue", "Deep blue", "Violet",
+};
+
 
 typedef struct {
     float x, y;

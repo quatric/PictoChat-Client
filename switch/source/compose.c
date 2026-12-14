@@ -43,6 +43,9 @@ static pc_op *ops;
 static int nops, ops_cap;
 static int kb_mode, jp_mode;
 static int big_pen = 1, eraser, rainbow_pen, rainbow_deg;
+static int pen_color = -1;  /* a palette colour (PEN_COLORS) other than black, or -1 */
+static int picker, picker_armed, picker_hover = -1; /* the colour palette, opened by holding the pen icon */
+static int hit_frame;       /* the frame a tool was pressed on */
 static int drawing, draw_sound_cooldown;
 static float last_x, last_y;
 
@@ -139,6 +142,7 @@ static void state_ops(void)
 {
     push_op(0, 0, big_pen ? OP_BIG : OP_SMALL);
     if (eraser) push_op(0, 0, OP_ERASER);
+    else if (pen_color >= 0) push_op(pen_color, 0, OP_COLOR);
     else if (rainbow_pen) push_op(0, 0, OP_RAINBOW);
 }
 
@@ -300,6 +304,7 @@ void compose_reset(const char *n, u32 c)
     if (!normal_keys[0].w) build_keys();
     kb_mode = 0;
     jp_mode = 0;
+    picker = 0;
     hit = HIT_NONE;
     dragging = 0;
     drawing = 0;
@@ -381,6 +386,7 @@ void compose_renew(const pc_msg *from)
     selected = 0;
     push_op(0, 0, big_pen ? OP_BIG : OP_SMALL);
     push_op(0, 0, eraser ? OP_ERASER : rainbow_pen ? OP_RAINBOW : OP_PEN);
+    if (!eraser && pen_color >= 0) push_op(pen_color, 0, OP_COLOR);
     pc_ops_cleanup(ops, &nops);
 }
 
@@ -415,7 +421,12 @@ static void set_pen_size(int big)
 
 static void pen_mode(void)
 {
-    if (!eraser) rainbow_pen = !rainbow_pen;
+    if (pen_color >= 0) {
+        pen_color = -1; /* a tap on the pen goes back to black */
+        rainbow_pen = 0;
+    } else if (!eraser) {
+        rainbow_pen = !rainbow_pen;
+    }
     eraser = 0;
     sound_play(SND_PEN);
     push_op(0, 0, rainbow_pen ? OP_RAINBOW : OP_PEN);
@@ -425,6 +436,7 @@ static void eraser_mode(void)
 {
     eraser = 1;
     rainbow_pen = 0;
+    pen_color = -1;
     sound_play(SND_ERASER);
     push_op(0, 0, OP_ERASER);
 }
@@ -433,7 +445,7 @@ void compose_toggle_pen_size(void) { set_pen_size(!big_pen); }
 
 void compose_toggle_pen_mode(void)
 {
-    if (eraser || !rainbow_pen) pen_mode();
+    if (eraser || pen_color >= 0 || !rainbow_pen) pen_mode();
     else eraser_mode();
 }
 
@@ -472,15 +484,101 @@ static int in_draw_area(float x, float y)
     return x > 22 && x < 22 + 232 && y > 208 && y < 208 + 83 && !(x <= 110 && y <= 226);
 }
 
+/* ── The pen's colour: hold the pen icon for the 16 DS colours ──────────── */
+
+#define PICK_HOLD 30 /* frames the pen icon is held before the palette opens */
+#define PICK_COLS 8
+#define PICK_X 27
+#define PICK_Y 229
+#define PICK_W 24
+#define PICK_H 22
+#define PICK_STEP_X 28
+#define PICK_STEP_Y 28
+
+static int picker_swatch_x(int i) { return PICK_X + (i % PICK_COLS) * PICK_STEP_X; }
+static int picker_swatch_y(int i) { return PICK_Y + (i / PICK_COLS) * PICK_STEP_Y; }
+
+static int swatch_at(float x, float y)
+{
+    for (int i = 0; i < 16; i++) {
+        int sx = picker_swatch_x(i), sy = picker_swatch_y(i);
+        if (x >= sx && y >= sy && x < sx + PICK_W && y < sy + PICK_H) return i;
+    }
+    return -1;
+}
+
+static void pick_color(int i)
+{
+    eraser = 0;
+    rainbow_pen = 0;
+    sound_play(SND_PEN);
+    if (i == 1) {
+        pen_color = -1; /* black is pict.chat's own pen */
+        push_op(0, 0, OP_PEN);
+    } else {
+        pen_color = i;
+        push_op(i, 0, OP_COLOR);
+    }
+}
+
+/* While the palette is up it takes every touch: a swatch picks its colour,
+ * anything else closes it. The release of the touch that opened it does neither. */
+static int picker_touch(int phase, float x, float y)
+{
+    int i = swatch_at(x, y);
+    if (phase == TOUCH_DOWN) {
+        picker_armed = 0;
+        picker_hover = i;
+    } else if (phase == TOUCH_HELD) {
+        picker_hover = i;
+    } else {
+        if (i >= 0) {
+            pick_color(i);
+            picker = 0;
+        } else if (picker_armed) {
+            picker_armed = 0;
+        } else {
+            picker = 0;
+        }
+        picker_hover = -1;
+    }
+    return COMPOSE_NOTHING;
+}
+
+static void picker_draw(void)
+{
+    gfx_fill(23, 209, 230, 81, 0x000000);
+    gfx_fill(24, 210, 228, 79, 0xFBFBFB);
+    int cur = eraser ? -1 : pen_color >= 0 ? pen_color : rainbow_pen ? -1 : 1;
+    int show = picker_hover >= 0 ? picker_hover : cur;
+    char title[48];
+    if (show >= 0) snprintf(title, sizeof title, "Pen colour: %d %s", show, PEN_NAMES[show]);
+    else snprintf(title, sizeof title, "Pen colour");
+    ds_text(29, 213, 0x000000, title);
+    for (int i = 0; i < 16; i++) {
+        int sx = picker_swatch_x(i), sy = picker_swatch_y(i);
+        if (i == cur) {
+            gfx_fill(sx - 2, sy - 2, PICK_W + 4, PICK_H + 4, 0x000000);
+            gfx_fill(sx - 1, sy - 1, PICK_W + 2, PICK_H + 2, 0xFBFBFB);
+        } else {
+            gfx_fill(sx - 1, sy - 1, PICK_W + 2, PICK_H + 2, 0x000000);
+        }
+        gfx_fill(sx, sy, PICK_W, PICK_H, i <= 1 ? PEN_COLORS[i] : dk(PEN_COLORS[i]));
+        if (i == picker_hover) gfx_fill_alpha(sx, sy, PICK_W, PICK_H, 0x000000, 60);
+    }
+}
+
 int compose_touch(int phase, float x, float y)
 {
     int result = COMPOSE_NOTHING;
+    if (picker) return picker_touch(phase, x, y);
     if (phase == TOUCH_DOWN) {
         int i;
         hit = HIT_NONE;
         if ((i = tool_at(x, y)) >= 0) {
             hit = HIT_TOOL;
             hit_index = i;
+            hit_frame = frame;
         } else if ((i = key_at(x, y)) >= 0) {
             hit = HIT_KEY;
             hit_index = i;
@@ -497,6 +595,14 @@ int compose_touch(int phase, float x, float y)
             }
         }
     } else if (phase == TOUCH_HELD) {
+        if (hit == HIT_TOOL && hit_index == T_PEN && inside(&TOOLS[T_PEN], x, y) && frame - hit_frame >= PICK_HOLD) {
+            picker = 1; /* the pen icon was held: pick its colour */
+            picker_armed = 1;
+            picker_hover = -1;
+            hit = HIT_NONE;
+            sound_play(SND_SCROLL);
+            return COMPOSE_NOTHING;
+        }
         if (hit == HIT_KEY && !dragging && !inside(key_rect(hit_index), x, y) && draggable(hit_index)) {
             int n;
             dragging = 1;
@@ -589,7 +695,7 @@ void compose_draw(int alpha)
         gfx_fill((int)t->x + ds_width(t->text), (int)t->y + 1, 1, 10, tint);
     }
 
-    u32 mode_tint = rainbow_pen ? dk(rainbow(rainbow_deg)) : tint;
+    u32 mode_tint = rainbow_pen ? dk(rainbow(rainbow_deg)) : pen_color > 1 ? dk(PEN_COLORS[pen_color]) : tint;
     gfx_fill_alpha(2, big_pen ? 263 : 278, 14, 14, tint, 128);
     gfx_fill_alpha(2, eraser ? 244 : 230, 14, 13, mode_tint, 128);
     gfx_fill_alpha(2, 299 + 17 * (kb_mode > 2 ? kb_mode - 2 : 0), 14, 14, tint, 128);
@@ -597,4 +703,5 @@ void compose_draw(int alpha)
     if (hit == HIT_TOOL) highlight(&TOOLS[hit_index], tint, 102);
     else if (hit == HIT_KEY && !dragging) highlight(key_rect(hit_index), tint, 102);
     if (dragging) ds_text((int)drag_x - 10, (int)drag_y - 10, 0x000000, drag_text);
+    if (picker) picker_draw();
 }
