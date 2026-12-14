@@ -254,6 +254,14 @@ static void utf16(u16 *out, int n, const char *s)
     for (int i = 0; i < n && s && s[i]; i++) out[i] = (u8)s[i];
 }
 
+/* The Wii U has no WD: see which of its wireless devices an app can open (IOS error, or a handle) */
+static int probe_dev(const char *path)
+{
+    int fd = IOS_Open(path, 0);
+    if (fd >= 0) IOS_Close(fd);
+    return fd >= 0 ? 0 : fd;  /* 0 = opens; -6 no such device; -1 no access */
+}
+
 int ds_room_start(int room, const char *name, int color_index, char *why, int why_len)
 {
     static const u8 channels[4] = { 1, 7, 13, 7 };
@@ -286,7 +294,9 @@ int ds_room_start(int room, const char *name, int color_index, char *why, int wh
         int had_lock = lock_id;
         if (lock_id >= 0) NCD_UnlockWirelessDriver(lock_id);
         lock_id = -1;
-        snprintf(why, why_len, "The DS wireless mode didn't start (WD open %d, lock %d).", wd_open_error, had_lock);
+        snprintf(why, why_len, "DS wireless failed: wd %d wl0 %d wifidata %d wd/top %d ncl %d (lock %d)", wd_open_error,
+                 probe_dev("/dev/wl0"), probe_dev("/dev/wifidata"), probe_dev("/dev/net/wd/top"),
+                 probe_dev("/dev/net/ifmgr/ncl"), had_lock);
         return -1;
     }
 
