@@ -61,16 +61,6 @@ The Wii Remote (pointer and buttons, with or without a Nunchuk), Classic Control
 
 In private rooms (Chat Room E), send `!join` followed by a room code to move to another private room. pict.chat's other commands (`!list`, `!tripcode`, `!block`) work too.
 
-## DS Room
-
-The Wii U can also host a PictoChat room for real Nintendo DS and 3DS consoles nearby, with no Internet. On the first screen select **DS Room** (or press **−**), then pick Chat Room A, B, C or D. Open PictoChat on the DS and enter the same room. Everyone in the room sees each other's messages, including the Wii U's. What you draw or type on the Wii U is sent as a DS picture.
-
-The Wii U's wireless chip is in DS mode while you host, so PictoChat Online isn't available until you restart the app.
-
-### With a LAN adapter
-
-The `NETTEST=1` build (`PictoChat-DSRoom-Bridge.wuhb`, built with `make NETTEST=1`) keeps PictoChat Online connected while a DS Room runs. Connect the Wii U to the Internet over a LAN adapter; once PictoChat Online is connected, DS Room A starts next to it, and messages go both ways. The standard build (`make`) turns the Internet off while a DS Room runs.
-
 ## Settings
 
 `sd:/wiiu/apps/PictoChat/settings.txt` remembers your name, colour, Dark Mode (`dark=1`, the same as pict.chat's), the screen layout (`layout=both`, `bottom`, `top`, `side`, `big-bottom`, `big-top`, `split`, `upright` or `upright-flipped`) and the sound volume (`volume=0`..`100`). To use another PictoChat Online server, for example a self-hosted [ayunpictojava](https://github.com/ayunami2000/ayunpictojava):
@@ -110,6 +100,5 @@ The captcha is relayed by pictocard.net (the `/pictochat` page and `/api/v1/pict
 - [mbedTLS](https://github.com/Mbed-TLS/mbedtls), [cJSON](https://github.com/DaveGamble/cJSON), FreeType, libpng and [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki (MIT)
 - Pictochat font by Kirby3 (CC BY-SA 3.0), see `data/pictochat-license.txt`
 - Wii pointer cursor from [PrimmR's Wii Pointer Cursors](https://primmr.dev/projects/wii-pointer-cursors/)
-- DS Room: the room host follows [PiictoChat](https://github.com/abdelali221/PiictoChat) and uses [libWD](https://github.com/abdelali221/libWD) by Abdelali221 (GPL v3; libWD also builds on work by tueidj)
 
 Licensed under the GNU GPL v3.

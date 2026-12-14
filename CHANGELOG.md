@@ -6,11 +6,6 @@
 - PictoChat now runs on computers and phones too, from one SDL2 client in `sdl/`. The mouse or a finger is the stylus, the keyboard types, and game controllers work like on the Switch.
 - Linux: with a second Wi-Fi adapter in monitor mode, PictoChat hosts a room for real Nintendo DS consoles, on its own or next to a PictoChat Online room (the Wii's DS Room, done in software). Not yet tried with a real DS.
 
-**Wii U**
-- New: DS Room. The Wii U can host a PictoChat room for Nintendo DS and 3DS consoles: choose **DS Room** (or press **−**) on the first screen, then pick Chat Room A, B, C or D. Based on PiictoChat and libWD by Abdelali221.
-- The DS Room uses the Wii U's wireless chip, so the Internet is off until you restart PictoChat after leaving a DS room.
-- Experimental `NETTEST=1` build (`PictoChat-DSRoom-Bridge.wuhb`): with a LAN adapter, PictoChat Online stays connected and a DS Room runs next to it.
-
 ## 1.4.5 (2026-11-17)
 
 **Wii**
