@@ -1,0 +1,6 @@
+build/
+*.nds
+*.elf
+*.map
+sdroot/
+image.bin
