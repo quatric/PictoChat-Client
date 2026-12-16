@@ -18,6 +18,7 @@
 #include "pair.h"
 #include "qrcodegen.h"
 #include "sound.h"
+#include "settings.h"
 #include "stage.h"
 #include "version.h"
 #include "ws.h"
@@ -33,15 +34,6 @@ typedef enum { SCR_LOADING, SCR_SETUP, SCR_NAME, SCR_PAIR, SCR_CONNECTING, SCR_L
 /* What SCR_CONNECTING is waiting for, one slow step per state; the screen is drawn before each */
 typedef enum { STEP_WIFI, STEP_CHAT } step_t;
 
-static struct {
-    char name[16];
-    u32 color;
-    char chat[128];     /* the PictoChat Online WebSocket */
-    char site[128];     /* the Origin the chat server expects */
-    char pair[128];     /* captcha pairing */
-    int captcha;        /* 0 for self-hosted servers without a captcha */
-    int dark;           /* dark mode (not saved yet: the DS client keeps no settings file) */
-} settings = { "", 0, DEFAULT_CHAT, DEFAULT_SITE, DEFAULT_PAIR, 1, 0 };
 
 static int dbg_events, dbg_last_ev = -1;
 static int dbg_rf __attribute__((unused));
@@ -180,6 +172,7 @@ static void handle_events(void)
             my_color = ev.color;
             snprintf(settings.name, sizeof settings.name, "%.15s", ev.name);
             settings.color = ev.color;
+            settings_save();
             sound_play(SND_START_APP);
             enter_lobby();
             break;
@@ -255,6 +248,7 @@ static void toggle_dark(void)
 {
     settings.dark = !settings.dark;
     stage_set_dark(settings.dark);
+    settings_save();
     sound_play(SND_PEN);
     dirty_all();
 }
@@ -287,6 +281,7 @@ static void setup_touch(int phase, int x, int y)
             snprintf(status, sizeof status, "Choose a name first.");
             return;
         }
+        settings_save();
         begin_connect();
     }
 }
@@ -296,6 +291,7 @@ static void name_finish(int keep)
     if (keep) {
         sanitize_name(name_edit);
         snprintf(settings.name, sizeof settings.name, "%s", name_edit);
+        settings_save();
     }
     screen = SCR_SETUP;
     sound_play(SND_SCROLL);
@@ -862,6 +858,9 @@ static void update(void)
 void app_run(void)
 {
     srand(time(NULL));
+    settings_load();
+    stage_set_dark(settings.dark);
+    sound_volume(settings.volume * 127 / 100);
     if (!settings.color) settings.color = SWATCHES[rand() % 16];
     input_t in;
     while (!quit) {
