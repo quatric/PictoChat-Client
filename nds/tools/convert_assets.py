@@ -56,6 +56,29 @@ def convert_images():
     print("images: %d bytes" % total)
 
 
+SOUNDS = ["start_app", "join_room", "leave_room", "key_down", "key_up", "drop_letter", "send", "big_pen",
+          "small_pen", "clear", "draw", "draw_down", "eraser", "error", "pen", "player_join", "player_leave",
+          "receive", "retrieve", "scroll"]  # the order of the SND_* ids in sound.h
+
+
+def convert_sounds():
+    """3DS sounds are 32 kHz stereo s16; the DS gets 16 kHz mono s16 (half of every pair of frames, averaged)."""
+    import array
+    out = os.path.join(NDS, "nitrofs", "snd")
+    os.makedirs(out, exist_ok=True)
+    total = 0
+    for name in SOUNDS:
+        s = array.array("h")
+        with open(os.path.join(DATA, name + ".pcm"), "rb") as f:
+            s.frombytes(f.read())
+        mono = [(s[i] + s[i + 1]) // 2 for i in range(0, len(s) - 1, 2)]
+        half = array.array("h", [(mono[i] + mono[i + 1]) // 2 for i in range(0, len(mono) - 1, 2)])
+        with open(os.path.join(out, name + ".raw"), "wb") as f:
+            f.write(half.tobytes())
+        total += len(half) * 2
+    print("sounds: %d files, %d bytes" % (len(SOUNDS), total))
+
+
 def wanted_codepoints():
     cps = set(range(32, 127)) | set(range(160, 384))
     cps |= {0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x20AC, 0x2022, 0x2013, 0x2014}
@@ -122,4 +145,5 @@ def convert_font():
 
 if __name__ == "__main__":
     convert_images()
+    convert_sounds()
     convert_font()

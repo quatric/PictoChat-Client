@@ -40,9 +40,11 @@ static struct {
     char site[128];     /* the Origin the chat server expects */
     char pair[128];     /* captcha pairing */
     int captcha;        /* 0 for self-hosted servers without a captcha */
-} settings = { "", 0, DEFAULT_CHAT, DEFAULT_SITE, DEFAULT_PAIR, 1 };
+    int dark;           /* dark mode (not saved yet: the DS client keeps no settings file) */
+} settings = { "", 0, DEFAULT_CHAT, DEFAULT_SITE, DEFAULT_PAIR, 1, 0 };
 
-static int dbg_events, dbg_last_ev = -1, dbg_rf;
+static int dbg_events, dbg_last_ev = -1;
+static int dbg_rf __attribute__((unused));
 static screen_t screen = SCR_LOADING;
 static int frame;
 /* What has to be drawn again: the top screen, the touch screen, or just the newest bit of a stroke */
@@ -247,7 +249,15 @@ static void leave_room(void)
 #define NAME_BOX_X 20
 #define NAME_BOX_Y 222
 #define SWATCH_Y 262
+#define DARK_Y 298
 #define JOIN_Y 322
+static void toggle_dark(void)
+{
+    settings.dark = !settings.dark;
+    stage_set_dark(settings.dark);
+    sound_play(SND_PEN);
+    dirty_all();
+}
 
 static void setup_touch(int phase, int x, int y)
 {
@@ -266,6 +276,10 @@ static void setup_touch(int phase, int x, int y)
             sound_play(SND_PEN);
             return;
         }
+    }
+    if (in_rect(x, y, 16, DARK_Y - 3, 100, 18)) {
+        toggle_dark();
+        return;
     }
     if (in_rect(x, y, 64, JOIN_Y, 128, 26)) {
         if (!settings.name[0]) {
@@ -432,6 +446,7 @@ static void handle_input(const input_t *in)
     switch (screen) {
     case SCR_SETUP:
         if (in->down & BTN_A) setup_touch(TOUCH_UP, 70, JOIN_Y + 5);
+        if (in->down & BTN_X) toggle_dark();
         if (in->down & BTN_START) quit = 1;
         break;
     case SCR_NAME:
@@ -497,16 +512,19 @@ static void draw_top_screen(void)
 
 static void draw_setup(void)
 {
+    /* the intro is pict.chat's HTML page: inverted, but not hue-flipped */
+    stage_flip(0);
     stage_blit(assets_get(IMG_INTRO_BG), 0, 0, 0xFFFFFF, 255);
     image_t *logo = assets_get(IMG_LOGO);
     if (logo) stage_blit(logo, (STAGE_W - logo->w) / 2, 22, 0xFFFFFF, 255);
+    stage_flip(1);
     center(76, 0x000000, "PictoChat Online for DS");
     center(100, 0x404040, "Public rooms are public and logged.");
     center(114, 0x404040, "Flagged messages go to moderators.");
     center(128, 0x404040, "Don't share private info. Be kind!");
     center(162, 0x707070, "pict.chat by ayunami2000");
 
-    u32 c = settings.color;
+    u32 c = dk(settings.color);
     ds_text(NAME_BOX_X, NAME_BOX_Y - 14, 0x000000, "Username:");
     gfx_fill(NAME_BOX_X, NAME_BOX_Y, 216, 18, c);
     gfx_fill(NAME_BOX_X + 1, NAME_BOX_Y + 1, 214, 16, 0xFBFBFB);
@@ -515,8 +533,12 @@ static void draw_setup(void)
     for (int i = 0; i < 16; i++) {
         int sx = 20 + (i % 8) * 27, sy = SWATCH_Y + (i / 8) * 17;
         if (SWATCHES[i] == settings.color) gfx_fill(sx - 2, sy - 2, 28, 18, 0x000000);
-        gfx_fill(sx, sy, 24, 14, SWATCHES[i]);
+        gfx_fill(sx, sy, 24, 14, dk(SWATCHES[i]));
     }
+    gfx_fill(20, DARK_Y, 11, 11, 0x000000);
+    gfx_fill(21, DARK_Y + 1, 9, 9, 0xFBFBFB);
+    if (settings.dark) gfx_fill(23, DARK_Y + 3, 5, 5, 0x000000);
+    ds_text(36, DARK_Y, 0x000000, "Dark Mode");
     button(64, JOIN_Y, 128, 26, "Join PictoChat", c, touching && in_rect(touch_x, touch_y, 64, JOIN_Y, 128, 26));
     if (status[0]) {
         int starts[3], lens[3];
@@ -527,9 +549,11 @@ static void draw_setup(void)
 
 static void draw_name(void)
 {
+    stage_flip(0);
     stage_blit(assets_get(IMG_INTRO_BG), 0, 0, 0xFFFFFF, 255);
+    stage_flip(1);
     center(70, 0x000000, "Type your name:");
-    u32 c = settings.color;
+    u32 c = dk(settings.color);
     gfx_fill(48, 88, 160, 22, c);
     gfx_fill(49, 89, 158, 20, 0xFBFBFB);
     int w = ds_width(name_edit);
@@ -560,7 +584,7 @@ static void draw_lobby(int top, int bottom)
         }
     }
     stage_blit(assets_get(IMG_CHOOSE), 0, 192, 0xFFFFFF, 255);
-    stage_blit(assets_get(IMG_CHOOSE_MASK), 0, 192, my_color, 255);
+    stage_blit(assets_get(IMG_CHOOSE_MASK), 0, 192, dk(my_color), 255);
     image_t *s = assets_get(IMG_SCROLL);
     if (s) {
         /* the arrow flips once the list has scrolled */
@@ -597,7 +621,7 @@ static void spinner_text(int y, const char *text)
     ds_text(sx, y, 0x505050, text);
     for (int i = 0; i < dots; i++) {
         int on = (frame / 6) % dots == i;
-        gfx_fill(sx + tw + gap + i * 6, y + 4, 3, 3, on ? settings.color : 0xC0C0C0);
+        gfx_fill(sx + tw + gap + i * 6, y + 4, 3, 3, on ? dk(settings.color) : 0xC0C0C0);
     }
 }
 
@@ -720,6 +744,7 @@ static void draw(void)
         ds_text(0, 0, 0xFF0000, d);
     }
 #endif
+    gfx_set_invert(stage_dark() && screen != SCR_PAIR); /* the QR code stays dark on light for phones */
     gfx_present(top, bottom);
     d_top = d_bottom = d_stroke = 0;
 }
@@ -731,6 +756,9 @@ static void autotest(void)
 {
     static int t, room_frames;
     t++;
+#ifdef AUTOTEST_DARK
+    if (screen == SCR_SETUP && t == 5) setup_touch(TOUCH_UP, 40, DARK_Y + 5);
+#endif
     if (screen == SCR_SETUP && t == 10) {
         snprintf(settings.name, sizeof settings.name, "Tester");
 #ifdef AUTOTEST_MOCK
@@ -782,6 +810,7 @@ static void update(void)
             if (assets_init() < 0) {
                 snprintf(status, sizeof status, "The pictures are missing from this ROM.");
             } else {
+                sound_init();
                 log_reset();
                 log_add_image(IMG_OPENING_MESSAGE);
                 screen = SCR_SETUP;

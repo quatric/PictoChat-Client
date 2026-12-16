@@ -26,7 +26,7 @@ GAME_AUTHOR	:= quatric
 NITROFSDIR	:= nitrofs
 
 # The ARM7 core has to be built with DSWiFi support
-ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_dswifi_maxmod.elf
+ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_dswifi.elf
 
 # Libraries
 LIBS		:= -ldswifi9 -lnds9 -lmbedcrypto -lmbedtls -lmbedx509

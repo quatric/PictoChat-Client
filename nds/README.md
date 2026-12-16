@@ -32,6 +32,7 @@ The result is `PictoChat.nds` (about 2.8 MB, most of it the NitroFS image files)
 | `-DDEFAULT_SITE=\"...\"`, `-DDEFAULT_PAIR=\"...\"` | web site and pairing service |
 | `-DAUTOTEST` | scripted run: picks the name "Tester", joins room A, types a message, draws a stroke, sends |
 | `-DAUTOTEST_MOCK` | with `AUTOTEST`: also skips the captcha, for the mock server |
+| `-DAUTOTEST_DARK` | with `AUTOTEST`: turns dark mode on first |
 | `-DDEBUG_INPUT` | red debug line on the top screen with draw time, screen, frame and event counts |
 | `-DNET_TRACE`, `-DNET_TRACE_IO` | print TLS handshake, certificate and send/receive details to the console |
 
@@ -48,7 +49,9 @@ The same as the 3DS client where the DS has the button. The stylus does everythi
 - No threads. `ws_open` and `http_request` block (a TLS handshake takes several seconds), so the app draws the "Connecting" screen first and then blocks. Everything after that is polled once per frame.
 - Both screens are drawn in software into an RGB555 canvas (256 x 384, the pict.chat stage) and copied to VRAM after the vblank. Only the half that changed is copied, and while you draw, only the new part of the stroke is added.
 - Integer coordinates instead of floats.
-- Left out so far: sounds, saved settings (name and colour are asked each run), dark mode, fades, the system keyboard.
+- Sounds are the 3DS ones at 16 kHz mono (20 files, 300 KB in NitroFS), played by the ARM7 through libnds; loaded on first use. Not heard in melonDS testing, so they are untested by ear.
+- Dark mode works like the 3DS client: the finished canvas is inverted on its way to the screens, sprites are hue-flipped first. Toggle it with the checkbox on the setup screen or X. It is not saved.
+- Left out so far: saved settings (name, colour and dark mode are asked each run), fades, the system keyboard.
 
 ## Testing in melonDS
 
@@ -80,5 +83,5 @@ Like the 3DS client, the app asks pictocard.net for a code, shows it with a QR c
 - Run on a real DS and DSi (speed, 4 MB of RAM on the DS against 16 MB on the DSi, the WPA2 path in DSi mode).
 - Join the real pict.chat with a solved captcha.
 - A DSi-mode ROM header.
-- Sounds, saved settings, dark mode.
+- Saved settings (FAT/DLDI).
 - Larger pairing code display.

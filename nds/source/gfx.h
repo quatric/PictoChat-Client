@@ -38,10 +38,15 @@ void stage_blit_region(const image_t *img, int sx, int sy, int w, int h, int x, 
 void stage_blit_multiply(const image_t *img, int x, int y, u32 tint, int alpha);
 void stage_line(int x0, int y0, int x1, int y1, int width, u32 color);
 
-/* Dark mode and the hue flip belong to the website's inverted page; the DS client has neither. */
-static inline void stage_flip(int on) { (void)on; }
-static inline int stage_dark(void) { return 0; }
-static inline u32 dk(u32 c) { return c; }
+/* pict.chat's dark mode: the page is inverted when it goes to the screens (gfx_set_invert says whether),
+ * sprites it loads as textures are hue-flipped first (stage_flip turns that on and off), and the colours it
+ * passes through darkIt() go through dk(). */
+extern int stage_dark_on;
+void stage_set_dark(int on);
+void stage_flip(int on);
+void gfx_set_invert(int on);
+static inline int stage_dark(void) { return stage_dark_on; }
+static inline u32 dk(u32 c) { return stage_dark_on ? c ^ 0xFFFFFF : c; }
 
 u32 brighten(u32 color, int percent);   /* pict.chat's increase_brightness */
 u32 rainbow(int degrees);                /* hsl(deg, 100%, 50%) */

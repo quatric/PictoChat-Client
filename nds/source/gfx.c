@@ -27,10 +27,23 @@ void gfx_init(void)
     clip_y1 = STAGE_H;
 }
 
+static int invert_present;
+
 void gfx_wait(void) { swiWaitForVBlank(); }
 
 void gfx_present(int top, int bottom)
 {
+    if (invert_present) {
+        /* the page is inverted: a CPU copy that flips the colour bits (the opaque bit stays) */
+        swiWaitForVBlank();
+        for (int half = 0; half < 2; half++) {
+            if (!(half ? bottom : top)) continue;
+            const u32 *s = (const u32 *)(canvas + half * STAGE_W * 192);
+            u32 *d = (u32 *)(half ? vram_bottom : vram_top);
+            for (int i = 0; i < STAGE_W * 192 / 2; i++) d[i] = s[i] ^ 0x7FFF7FFF;
+        }
+        return;
+    }
     if (top) DC_FlushRange(canvas, STAGE_W * 192 * 2);
     if (bottom) DC_FlushRange(canvas + STAGE_W * 192, STAGE_W * 192 * 2);
     swiWaitForVBlank();
@@ -61,11 +74,22 @@ static u8 tint_r[32], tint_g[32], tint_b[32];
 static u32 tint_for = 0xFFFFFFFF;
 static u8 mul31[32][32]; /* a * b / 31 */
 static int tables_ready;
+static u8 two_thirds[94];   /* (sum of three 5-bit channels) * 2 / 3 */
+
+/* Dark mode: the finished canvas is inverted on its way to the screens (see gfx_present), and sprites that
+ * pict.chat loads as textures are hue-flipped first (PIXI's ColorMatrixFilter.hue(180)), so they keep their hues. */
+int stage_dark_on;
+static int flip_on = 1;
+void stage_set_dark(int on) { stage_dark_on = on; }
+void stage_flip(int on) { flip_on = on; }
+void gfx_set_invert(int on) { invert_present = on; }
+#define FLIPPING() (flip_on && stage_dark_on)
 
 static void make_tables(void)
 {
     for (int a = 0; a < 32; a++)
         for (int b = 0; b < 32; b++) mul31[a][b] = a * b / 31;
+    for (int i = 0; i < 94; i++) two_thirds[i] = i * 2 / 3;
     tables_ready = 1;
 }
 
@@ -80,6 +104,16 @@ static void set_tint(u32 tint)
         tint_g[v] = mul31[v][tg];
         tint_b[v] = mul31[v][tb];
     }
+}
+
+static inline u16 hue_px(u16 c)
+{
+    int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31, s = two_thirds[r + g + b];
+    r = s - r; g = s - g; b = s - b;
+    r = r < 0 ? 0 : r > 31 ? 31 : r;
+    g = g < 0 ? 0 : g > 31 ? 31 : g;
+    b = b < 0 ? 0 : b > 31 ? 31 : b;
+    return 0x8000 | r | g << 5 | b << 10;
 }
 
 static inline u16 tint_px(u16 c) { return 0x8000 | tint_r[c & 31] | tint_g[(c >> 5) & 31] << 5 | tint_b[(c >> 10) & 31] << 10; }
@@ -229,7 +263,8 @@ void stage_blit_region(const image_t *cimg, int sx, int sy, int w, int h, int x,
     w = cw;
     h = ch;
 
-    int plain = alpha >= 255 && tint == 0xFFFFFF;
+    int flipping = FLIPPING();
+    int plain = alpha >= 255 && tint == 0xFFFFFF && !flipping;
     const u8 *kind = plain ? row_kinds(img) : NULL;
     int tinted = tint != 0xFFFFFF;
     if (tinted) set_tint(tint);
@@ -250,6 +285,7 @@ void stage_blit_region(const image_t *cimg, int sx, int sy, int w, int h, int x,
         for (int i = 0; i < w; i++) {
             u16 c = src[i];
             if (!(c & 0x8000)) continue;
+            if (flipping) c = hue_px(c);
             if (tinted) c = tint_px(c);
             row[i] = alpha >= 255 ? c : mix(row[i], c, alpha);
         }
@@ -276,7 +312,7 @@ void stage_blit_multiply(const image_t *img, int x, int y, u32 tint, int alpha)
             if (xx < clip_x0 || xx >= clip_x1) continue;
             u16 c = src[i];
             if (!(c & 0x8000)) continue;
-            u16 s = tint_px(c), d = row[xx];
+            u16 s = tint_px(FLIPPING() ? hue_px(c) : c), d = row[xx];
             u16 m = 0x8000 | mul31[s & 31][d & 31] | mul31[(s >> 5) & 31][(d >> 5) & 31] << 5 |
                     mul31[(s >> 10) & 31][(d >> 10) & 31] << 10;
             row[xx] = alpha >= 255 ? m : mix(d, m, alpha);
