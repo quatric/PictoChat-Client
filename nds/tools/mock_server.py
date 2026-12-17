@@ -10,6 +10,7 @@ client sends. melonDS reaches the computer it runs on through that computer's ow
 
 and run this first:  python3 nds/tools/mock_server.py   (standard library only)
 """
+
 import asyncio
 import base64
 import hashlib
@@ -49,6 +50,7 @@ async def read_frame(reader):
 
 def spiral(cx, cy, turns=2.5, points=60):
     import math
+
     ops = [{"x": 0, "y": 0, "type": 3}, {"x": cx, "y": cy, "type": 2}]
     for i in range(1, points):
         a = i / points * turns * 2 * math.pi
@@ -59,10 +61,15 @@ def spiral(cx, cy, turns=2.5, points=60):
 
 
 def message(name, color, text=None, drawing=None, lines=1):
-    return {"type": "sv_receivedMessage", "message": {
-        "player": {"name": name, "color": color},
-        "drawing": drawing or [], "lines": lines,
-        "textboxes": [{"text": text, "x": 113, "y": 211}] if text else []}}
+    return {
+        "type": "sv_receivedMessage",
+        "message": {
+            "player": {"name": name, "color": color},
+            "drawing": drawing or [],
+            "lines": lines,
+            "textboxes": [{"text": text, "x": 113, "y": 211}] if text else [],
+        },
+    }
 
 
 async def handle(reader, writer):
@@ -74,8 +81,12 @@ async def handle(reader, writer):
         request += chunk
     key = [l.split(b":", 1)[1].strip() for l in request.split(b"\r\n") if l.lower().startswith(b"sec-websocket-key")][0]
     accept = base64.b64encode(hashlib.sha1(key + GUID.encode()).digest()).decode()
-    writer.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                  "Sec-WebSocket-Accept: %s\r\n\r\n" % accept).encode())
+    writer.write(
+        (
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            "Sec-WebSocket-Accept: %s\r\n\r\n" % accept
+        ).encode()
+    )
     await writer.drain()
     print("client connected", flush=True)
     me = {"name": "?", "color": 0}
@@ -97,8 +108,14 @@ async def handle(reader, writer):
                 continue
             msg = json.loads(text)
             kind = msg.get("type")
-            summary = {k: (v if k != "message" else {"textboxes": v.get("textboxes"), "lines": v.get("lines"),
-                                                      "ops": len(v.get("drawing", []))}) for k, v in msg.items()}
+            summary = {
+                k: (
+                    v
+                    if k != "message"
+                    else {"textboxes": v.get("textboxes"), "lines": v.get("lines"), "ops": len(v.get("drawing", []))}
+                )
+                for k, v in msg.items()
+            }
             print("<-", json.dumps(summary), flush=True)
             if kind == "cl_verifyName":
                 me = msg["player"]
