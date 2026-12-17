@@ -12,7 +12,7 @@
 enum { SCALE_FIT, SCALE_PIXEL };
 
 void stage_init(void);
-void stage_set_scale(int mode);  /* SCALE_FIT (1.25x, fills the screens) or SCALE_PIXEL (1:1) */
+void stage_set_scale(int mode); /* SCALE_FIT (1.25x, fills the screens) or SCALE_PIXEL (1:1) */
 int stage_scale(void);
 void stage_begin(void);
 void stage_end(void);
@@ -33,8 +33,12 @@ void stage_line(float x0, float y0, float x1, float y1, int width, u32 color);
  * colours. Colours pict.chat passes through darkIt() go through dk(). */
 void stage_set_dark(int on);
 int stage_dark(void);
-void stage_flip(int on);          /* hue-flip the sprites drawn from now on */
-static inline u32 dk(u32 c) { extern int stage_dark_on; return stage_dark_on ? c ^ 0xFFFFFF : c; }
+void stage_flip(int on); /* hue-flip the sprites drawn from now on */
+static inline u32 dk(u32 c)
+{
+    extern int stage_dark_on;
+    return stage_dark_on ? c ^ 0xFFFFFF : c;
+}
 
-u32 brighten(u32 color, int percent);   /* pict.chat's increase_brightness */
-u32 rainbow(int degrees);                /* hsl(deg, 100%, 50%) */
+u32 brighten(u32 color, int percent); /* pict.chat's increase_brightness */
+u32 rainbow(int degrees);             /* hsl(deg, 100%, 50%) */

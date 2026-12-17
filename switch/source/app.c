@@ -34,14 +34,14 @@ static const u32 SWATCHES[16] = {
     0x61829a, 0xba4900, 0xfb0018, 0xfb8afb, 0xfb9200, 0xf3e300, 0xaafb00, 0x00fb00,
     0x00a238, 0x49db8a, 0x30baf3, 0x0059f3, 0x000092, 0x8a00d3, 0xd300eb, 0xfb0092,
 };
-static const char *const ROOM_IDS[5] = { "room_a", "room_b", "room_c", "room_d", "room_e" };
+static const char *const ROOM_IDS[5] = {"room_a", "room_b", "room_c", "room_d", "room_e"};
 
 typedef enum { SCR_LOADING, SCR_SETUP, SCR_NAME, SCR_PAIR, SCR_CONNECTING, SCR_LOBBY, SCR_ROOM, SCR_CLOSED } screen_t;
 
 static screen_t screen = SCR_LOADING;
 static int frame;
 static int quit;
-static char status[192];        /* a message on the setup screen */
+static char status[192]; /* a message on the setup screen */
 static char net_ip[16];
 static int net_ok = -1;
 
@@ -54,13 +54,13 @@ static int counts[4];
 static int room_shift, room_shift_target; /* lobby list scroll, 0 or 32 */
 static int room_index = -1;               /* 0..4 while in a room */
 static int left_room = -1;
-static int layout = VIEW_BOTH;            /* the screen layout chosen with X / 2 */
-static int unread;                        /* messages that arrived while the top screen was hidden */
+static int layout = VIEW_BOTH; /* the screen layout chosen with X / 2 */
+static int unread;             /* messages that arrived while the top screen was hidden */
 static int private_room;
-static int fade;                          /* 0..255 */
+static int fade; /* 0..255 */
 static int closed_y;
 static screen_t closed_from;
-static int join_wait;                     /* frames since asking to join */
+static int join_wait; /* frames since asking to join */
 
 /* name entry */
 static char name_edit[16];
@@ -77,7 +77,10 @@ static void draw_side_panels(int which);
 static void cycle_layout(void);
 void ui_spinner_text(int x, int y, int w, int f, const char *text);
 
-static int valid_name_char(int c) { return isalnum(c) || c == '_'; }
+static int valid_name_char(int c)
+{
+    return isalnum(c) || c == '_';
+}
 
 static void sanitize_name(char *s)
 {
@@ -204,7 +207,8 @@ static void handle_events(void)
         case EV_CLOSED:
             if (screen == SCR_CONNECTING || screen == SCR_PAIR) {
                 /* pict.chat hangs up when it does not accept the captcha */
-                snprintf(status, sizeof status, "PictoChat didn't let you in. The captcha may have expired, so please try again.");
+                snprintf(status, sizeof status,
+                         "PictoChat didn't let you in. The captcha may have expired, so please try again.");
                 TLOG("refused: %s", ev.text);
                 chat_disconnect();
                 screen = SCR_SETUP;
@@ -229,9 +233,9 @@ static void leave_room(void)
 
 #define NAME_BOX_X 20
 #define NAME_BOX_Y 222
-#define SWATCH_Y 262
-#define DARK_Y 298
-#define JOIN_Y 322
+#define SWATCH_Y   262
+#define DARK_Y     298
+#define JOIN_Y     322
 
 static void toggle_dark(void)
 {
@@ -315,8 +319,10 @@ static void name_touch(int phase, float x, float y)
     int key = keyboard_key_at(x, y);
     if (phase == TOUCH_DOWN) {
         name_pressed = key;
-        if (key >= 0) sound_play(SND_KEY_DOWN);
-        else if (in_rect(x, y, 225, 296, 31, 30)) name_pressed = 100;
+        if (key >= 0)
+            sound_play(SND_KEY_DOWN);
+        else if (in_rect(x, y, 225, 296, 31, 30))
+            name_pressed = 100;
         return;
     }
     if (phase != TOUCH_UP) return;
@@ -328,10 +334,14 @@ static void name_touch(int phase, float x, float y)
     }
     if (was < 0 || was != key) return;
     const char *label = keyboard_label(name_shift, key);
-    if (!strcmp(label, "BACKSPACE")) name_backspace();
-    else if (!strcmp(label, "ENTER")) name_finish(1);
-    else if (!strcmp(label, "SHIFT")) name_shift = name_shift == 1 ? 0 : 1;
-    else if (!strcmp(label, "CAPS")) name_shift = name_shift == 2 ? 0 : 2;
+    if (!strcmp(label, "BACKSPACE"))
+        name_backspace();
+    else if (!strcmp(label, "ENTER"))
+        name_finish(1);
+    else if (!strcmp(label, "SHIFT"))
+        name_shift = name_shift == 1 ? 0 : 1;
+    else if (!strcmp(label, "CAPS"))
+        name_shift = name_shift == 2 ? 0 : 2;
     else if (label[0] && !label[1]) {
         name_type(label[0] == '-' && name_shift == 1 ? '_' : label[0]);
         if (name_shift == 1) name_shift = 0;
@@ -368,16 +378,26 @@ static void room_touch(int phase, float x, float y)
 {
     if (fade < 255) return;
     switch (compose_touch(phase, x, y)) {
-    case COMPOSE_EXIT: leave_room(); break;
-    case COMPOSE_SCROLL_UP: log_scroll(-1); break;
-    case COMPOSE_SCROLL_DOWN: log_scroll(1); break;
-    case COMPOSE_SCROLL_END: log_scroll_end(); break;
+    case COMPOSE_EXIT:
+        leave_room();
+        break;
+    case COMPOSE_SCROLL_UP:
+        log_scroll(-1);
+        break;
+    case COMPOSE_SCROLL_DOWN:
+        log_scroll(1);
+        break;
+    case COMPOSE_SCROLL_END:
+        log_scroll_end();
+        break;
     case COMPOSE_SENT:
         chat_send(compose_last_sent());
         log_add_message(compose_last_sent());
         log_scroll_end();
         break;
-    case COMPOSE_RENEW: compose_renew(log_current()); break;
+    case COMPOSE_RENEW:
+        compose_renew(log_current());
+        break;
     }
 }
 
@@ -393,14 +413,23 @@ static void send_now(void)
 static void touch(int phase, float x, float y)
 {
     switch (screen) {
-    case SCR_SETUP: setup_touch(phase, x, y); break;
-    case SCR_NAME: name_touch(phase, x, y); break;
-    case SCR_LOBBY: lobby_touch(phase, x, y); break;
-    case SCR_ROOM: room_touch(phase, x, y); break;
+    case SCR_SETUP:
+        setup_touch(phase, x, y);
+        break;
+    case SCR_NAME:
+        name_touch(phase, x, y);
+        break;
+    case SCR_LOBBY:
+        lobby_touch(phase, x, y);
+        break;
+    case SCR_ROOM:
+        room_touch(phase, x, y);
+        break;
     case SCR_CLOSED:
         if (phase == TOUCH_UP) screen = SCR_SETUP;
         break;
-    default: break;
+    default:
+        break;
     }
 }
 
@@ -411,31 +440,47 @@ static void handle_keyboard(void)
     key_event k;
     while (input_key(&k)) {
         if (screen == SCR_NAME) {
-            if (k.code == KEY_ENTER || k.code == KEY_KP_ENTER) name_finish(1);
-            else if (k.code == KEY_ESC) name_finish(0);
-            else if (k.code == KEY_BACKSPACE) name_backspace();
-            else if (k.ch) name_type(k.ch);
+            if (k.code == KEY_ENTER || k.code == KEY_KP_ENTER)
+                name_finish(1);
+            else if (k.code == KEY_ESC)
+                name_finish(0);
+            else if (k.code == KEY_BACKSPACE)
+                name_backspace();
+            else if (k.ch)
+                name_type(k.ch);
         } else if (screen == SCR_ROOM && fade >= 255) {
             if (k.code == KEY_ENTER || k.code == KEY_KP_ENTER) {
-                if (k.shift) compose_enter();
-                else send_now();
-            } else if (k.code == KEY_BACKSPACE) compose_backspace();
-            else if (k.code == KEY_ESC) leave_room();
+                if (k.shift)
+                    compose_enter();
+                else
+                    send_now();
+            } else if (k.code == KEY_BACKSPACE)
+                compose_backspace();
+            else if (k.code == KEY_ESC)
+                leave_room();
             else if (k.code == KEY_DELETE) {
                 compose_clear();
                 sound_play(SND_CLEAR);
-            }
-            else if (k.code == KEY_UP) send_now();
-            else if (k.code == KEY_DOWN) compose_renew(log_current());
-            else if (k.code == KEY_LEFT) compose_toggle_pen_size();
-            else if (k.code == KEY_RIGHT) compose_toggle_pen_mode();
-            else if (k.code == KEY_PAGEUP) log_scroll(-1);
-            else if (k.code == KEY_PAGEDOWN) log_scroll(1);
-            else if (k.code == KEY_END) log_scroll_end();
-            else if (k.code == KEY_TAB) compose_next_keyboard();
-            else if (k.code == KEY_F1) cycle_layout();
+            } else if (k.code == KEY_UP)
+                send_now();
+            else if (k.code == KEY_DOWN)
+                compose_renew(log_current());
+            else if (k.code == KEY_LEFT)
+                compose_toggle_pen_size();
+            else if (k.code == KEY_RIGHT)
+                compose_toggle_pen_mode();
+            else if (k.code == KEY_PAGEUP)
+                log_scroll(-1);
+            else if (k.code == KEY_PAGEDOWN)
+                log_scroll(1);
+            else if (k.code == KEY_END)
+                log_scroll_end();
+            else if (k.code == KEY_TAB)
+                compose_next_keyboard();
+            else if (k.code == KEY_F1)
+                cycle_layout();
             else if (k.ch && k.ch != '\n' && k.ch != '\t' && k.ch != '\b' && k.ch != 0x1b) {
-                char s[2] = { k.ch, 0 };
+                char s[2] = {k.ch, 0};
                 compose_type(s);
                 sound_play(SND_KEY_UP);
             }
@@ -590,7 +635,8 @@ static void draw_setup(void)
     ds_text(NAME_BOX_X, NAME_BOX_Y - 14, 0x000000, "Username:");
     gfx_fill(NAME_BOX_X, NAME_BOX_Y, 216, 18, c);
     gfx_fill(NAME_BOX_X + 1, NAME_BOX_Y + 1, 214, 16, 0xFBFBFB);
-    ds_text(NAME_BOX_X + 5, NAME_BOX_Y + 3, settings.name[0] ? c : 0x9A9A9A, settings.name[0] ? settings.name : "Choose a name");
+    ds_text(NAME_BOX_X + 5, NAME_BOX_Y + 3, settings.name[0] ? c : 0x9A9A9A,
+            settings.name[0] ? settings.name : "Choose a name");
 
     ds_text(20, SWATCH_Y - 14, 0x000000, "Color:");
     for (int i = 0; i < 16; i++) {
@@ -606,7 +652,8 @@ static void draw_setup(void)
     if (status[0]) {
         int starts[3], lens[3];
         int n = text_wrap(FONT_DS, 10, status, 230, starts, lens, 3);
-        for (int i = 0; i < n; i++) ds_text_n(13, 352 + i * 12, 0xC00000, status + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            ds_text_n(13, 352 + i * 12, 0xC00000, status + starts[i], lens[i]);
     }
 }
 
@@ -627,7 +674,8 @@ static void draw_name(void)
     stage_blit(img[IMG_BOTTOM_SCREEN], 0, 192, 0xFFFFFF, 255);
     /* just the keyboard part of the room screen */
     stage_blit_region(img[IMG_DRAWUI], 18, 100, 238, 92, 18, 292, 0xFFFFFF, 255);
-    if (name_shift) stage_blit_region(img[name_shift == 1 ? IMG_SHIFT : IMG_CAPS], 18, 100, 202, 92, 18, 292, 0xFFFFFF, 255);
+    if (name_shift)
+        stage_blit_region(img[name_shift == 1 ? IMG_SHIFT : IMG_CAPS], 18, 100, 202, 92, 18, 292, 0xFFFFFF, 255);
     ds_text(24, 220, 0x000000, "Press SEND or + when you're done.");
     if (name_pressed == 100) gfx_fill_alpha(225, 296, 31, 30, c, 102);
 }
@@ -668,8 +716,10 @@ static void draw_room(void)
 
 static void draw_closed(void)
 {
-    if (closed_from == SCR_ROOM) draw_room();
-    else draw_lobby();
+    if (closed_from == SCR_ROOM)
+        draw_room();
+    else
+        draw_lobby();
     stage_blit(img[IMG_CONNECTION_BAD], 1, 1, 0xFFFFFF, 255);
     stage_blit(img[IMG_CONNECTION_CLOSED], 24, closed_y, 0xFFFFFF, 255);
 }
@@ -688,17 +738,21 @@ static void draw_pairing_overlay(void)
     } else if (st == PAIR_FAILED) {
         int starts[6], lens[6];
         int n = text_wrap(FONT_REGULAR, 16, pair_error(), cw, starts, lens, 6);
-        for (int i = 0; i < n; i++) text_draw_n(FONT_REGULAR, 16, cx, ty + i * 25, 0xC00000, pair_error() + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            text_draw_n(FONT_REGULAR, 16, cx, ty + i * 25, 0xC00000, pair_error() + starts[i], lens[i]);
         text_draw_center(FONT_REGULAR, 14, x, y + h - 40, w, 0x606060, "Press B to go back.");
     } else {
         const char *intro = "PictoChat asks for a captcha. On your phone or computer, open";
         int starts[4], lens[4];
         int n = text_wrap(FONT_REGULAR, 15, intro, cw, starts, lens, 4);
-        for (int i = 0; i < n; i++) text_draw_n(FONT_REGULAR, 15, cx, ty + i * 23, 0x303030, intro + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            text_draw_n(FONT_REGULAR, 15, cx, ty + i * 23, 0x303030, intro + starts[i], lens[i]);
         ty += n * 23 + 6;
         const char *host = settings.pair;
-        if (!strncmp(host, "https://", 8)) host += 8;
-        else if (!strncmp(host, "http://", 7)) host += 7;
+        if (!strncmp(host, "https://", 8))
+            host += 8;
+        else if (!strncmp(host, "http://", 7))
+            host += 7;
         char where[160];
         snprintf(where, sizeof where, "%s/pictochat", host);
         text_draw_center(FONT_REGULAR, 16, x, ty, w, 0x0059F3, where);
@@ -721,7 +775,8 @@ static void draw_pairing_overlay(void)
         static int qr_ok;
         if (strcmp(qr_for, pair_url())) {
             snprintf(qr_for, sizeof qr_for, "%s", pair_url());
-            qr_ok = qr_for[0] && qrcodegen_encodeText(qr_for, tmp, qr, qrcodegen_Ecc_LOW, 1, 6, qrcodegen_Mask_AUTO, true);
+            qr_ok =
+                qr_for[0] && qrcodegen_encodeText(qr_for, tmp, qr, qrcodegen_Ecc_LOW, 1, 6, qrcodegen_Mask_AUTO, true);
         }
         if (qr_ok) {
             int size = qrcodegen_getSize(qr), room = y + h - 34 - ty;
@@ -742,7 +797,7 @@ static void draw_pairing_overlay(void)
 /* A small activity line at the bottom of the overlay */
 void ui_spinner_text(int x, int y, int w, int f, const char *text)
 {
-    static const char *const DOTS[4] = { "", ".", "..", "..." };
+    static const char *const DOTS[4] = {"", ".", "..", "..."};
     (void)DOTS;
     int tw = text_width(FONT_REGULAR, 14, text);
     int dots = 6, gap = 10, total = tw + gap + dots * 8;
@@ -810,18 +865,28 @@ static void draw_loading(void)
 
 /* Control hints: pairs of button and action */
 static const char *const ROOM_HINTS[] = {
-    "Touch", "Draw / type", "B", "Backspace", "+", "Send", "-", "Clear", "Y / 1", "Keyboard", "X / 2", "Layout",
-    "Up/Down", "Scroll", "HOME", "Leave",
+    "Touch", "Draw / type", "B",     "Backspace", "+",       "Send",   "-",    "Clear",
+    "Y / 1", "Keyboard",    "X / 2", "Layout",    "Up/Down", "Scroll", "HOME", "Leave",
 };
-static const char *const LOBBY_HINTS[] = { "Touch", "Select", "X / 2", "Layout", "B", "Back", "HOME", "Back" };
-static const char *const MENU_HINTS[] = { "Touch", "Select", "X / 2", "Layout", "B", "Back", "HOME", "Quit" };
-static const char *const SETUP_HINTS[] = { "Touch", "Select", "+", "Join", "Y / 1", "Dark Mode", "X / 2", "Layout", "HOME", "Quit" };
+static const char *const LOBBY_HINTS[] = {"Touch", "Select", "X / 2", "Layout", "B", "Back", "HOME", "Back"};
+static const char *const MENU_HINTS[] = {"Touch", "Select", "X / 2", "Layout", "B", "Back", "HOME", "Quit"};
+static const char *const SETUP_HINTS[] = {"Touch",     "Select", "+",      "Join", "Y / 1",
+                                          "Dark Mode", "X / 2",  "Layout", "HOME", "Quit"};
 
 static const char *const *hints_for_screen(int *count)
 {
-    if (screen == SCR_ROOM) { *count = 16; return ROOM_HINTS; }
-    if (screen == SCR_LOBBY) { *count = 8; return LOBBY_HINTS; }
-    if (screen == SCR_SETUP) { *count = 10; return SETUP_HINTS; }
+    if (screen == SCR_ROOM) {
+        *count = 16;
+        return ROOM_HINTS;
+    }
+    if (screen == SCR_LOBBY) {
+        *count = 8;
+        return LOBBY_HINTS;
+    }
+    if (screen == SCR_SETUP) {
+        *count = 10;
+        return SETUP_HINTS;
+    }
     *count = 8;
     return MENU_HINTS;
 }
@@ -835,7 +900,10 @@ static void draw_hint(int x, int y, int max_w, const char *key, const char *acti
     text_draw_fit(FONT_BOLD, 13, x + kw + 7, y - 1, max_w - kw - 7, 0xFFFFFF, action);
 }
 
-static int in_chat(void) { return screen == SCR_LOBBY || screen == SCR_ROOM || screen == SCR_CLOSED; }
+static int in_chat(void)
+{
+    return screen == SCR_LOBBY || screen == SCR_ROOM || screen == SCR_CLOSED;
+}
 
 static int status_height(void)
 {
@@ -853,8 +921,10 @@ static int draw_status(int x, int y, int w)
         y += 26;
         if (screen == SCR_ROOM && room_index >= 0) {
             char r[48];
-            if (private_room) snprintf(r, sizeof r, "Private room");
-            else snprintf(r, sizeof r, "Chat Room %c", 'A' + room_index);
+            if (private_room)
+                snprintf(r, sizeof r, "Private room");
+            else
+                snprintf(r, sizeof r, "Chat Room %c", 'A' + room_index);
             text_draw_fit(FONT_BOLD, 15, x, y, w, 0xE0E0E0, r);
             y += 24;
         }
@@ -900,7 +970,8 @@ static void draw_side_panels(int which)
     if (!background_ok[which] || memcmp(&background_for[which], l, sizeof *l) || !background[which]) {
         if (img[IMG_BODY_BG]) {
             for (int ty = 0; ty < SH; ty += img[IMG_BODY_BG]->h)
-                for (int tx = 0; tx < SW; tx += img[IMG_BODY_BG]->w) gfx_blit(img[IMG_BODY_BG], tx, ty);
+                for (int tx = 0; tx < SW; tx += img[IMG_BODY_BG]->w)
+                    gfx_blit(img[IMG_BODY_BG], tx, ty);
         } else {
             gfx_fill(0, 0, SW, SH, 0xD8D8D8);
         }
@@ -953,7 +1024,8 @@ static void draw_side_panels(int which)
     rx += 10;
     pw = right - 20;
     text_draw(FONT_BOLD, 18, rx, top + 10, 0xFFFFFF, "Controls");
-    for (int i = 0; i < count; i += 2) draw_hint(rx, top + 46 + i / 2 * 26, pw, hints[i], hints[i + 1]);
+    for (int i = 0; i < count; i += 2)
+        draw_hint(rx, top + 46 + i / 2 * 26, pw, hints[i], hints[i + 1]);
 }
 
 /* Which layouts a screen can use: the setup screens need both DS screens, and
@@ -970,7 +1042,8 @@ static int view_allowed(int v)
 static void cycle_layout(void)
 {
     int v = stage_view();
-    do v = (v + 1) % VIEW_COUNT;
+    do
+        v = (v + 1) % VIEW_COUNT;
     while (!view_allowed(v));
     layout = v;
     settings.layout = v;
@@ -1042,14 +1115,27 @@ static void draw(void)
 #endif
     stage_begin();
     switch (screen) {
-    case SCR_SETUP: draw_setup(); break;
-    case SCR_NAME: draw_name(); break;
+    case SCR_SETUP:
+        draw_setup();
+        break;
+    case SCR_NAME:
+        draw_name();
+        break;
     case SCR_PAIR:
-    case SCR_CONNECTING: draw_setup(); break;
-    case SCR_LOBBY: draw_lobby(); break;
-    case SCR_ROOM: draw_room(); break;
-    case SCR_CLOSED: draw_closed(); break;
-    default: break;
+    case SCR_CONNECTING:
+        draw_setup();
+        break;
+    case SCR_LOBBY:
+        draw_lobby();
+        break;
+    case SCR_ROOM:
+        draw_room();
+        break;
+    case SCR_CLOSED:
+        draw_closed();
+        break;
+    default:
+        break;
     }
     stage_end();
 
@@ -1067,8 +1153,10 @@ static void draw(void)
             stage_select(s);
             draw_side_panels(s);
             if (cpu_stage) stage_present();
-            if (screen == SCR_PAIR) draw_pairing_overlay();
-            else if (screen == SCR_CONNECTING) draw_connecting_overlay();
+            if (screen == SCR_PAIR)
+                draw_pairing_overlay();
+            else if (screen == SCR_CONNECTING)
+                draw_connecting_overlay();
             if (update_open) draw_update_popup();
             stage_unselect();
             serial[s]++;
@@ -1089,7 +1177,8 @@ static void draw(void)
     stage_acc += t1 - ts;
     tv_acc += gettime() - t1;
     if (frame % 120 == 0) {
-        TLOG("ms/frame: stage %d gpu %d", (int)(ticks_to_microsecs(stage_acc) / 120000), (int)(ticks_to_microsecs(tv_acc) / 120000));
+        TLOG("ms/frame: stage %d gpu %d", (int)(ticks_to_microsecs(stage_acc) / 120000),
+             (int)(ticks_to_microsecs(tv_acc) / 120000));
         stage_acc = tv_acc = 0;
     }
 #endif
@@ -1116,14 +1205,13 @@ static void update(void)
         }
         break;
     }
-    case SCR_PAIR:
-        {
-            static char logged[16];
-            if (pair_state() == PAIR_WAITING && strcmp(logged, pair_code())) {
-                snprintf(logged, sizeof logged, "%s", pair_code());
-                TLOG("pair code %s", logged);
-            }
+    case SCR_PAIR: {
+        static char logged[16];
+        if (pair_state() == PAIR_WAITING && strcmp(logged, pair_code())) {
+            snprintf(logged, sizeof logged, "%s", pair_code());
+            TLOG("pair code %s", logged);
         }
+    }
         if (pair_state() == PAIR_DONE) {
             chat_connect(settings.chat, settings.site);
             screen = SCR_CONNECTING;
@@ -1146,7 +1234,8 @@ static void update(void)
         if (closed_y > 254) closed_y -= 6;
         if (closed_y < 254) closed_y = 254;
         break;
-    default: break;
+    default:
+        break;
     }
     log_update();
     if (screen != SCR_LOADING && screen != SCR_SETUP && screen != SCR_NAME) handle_events();
@@ -1172,14 +1261,16 @@ void app_run(void)
         } else {
             /* The update popup takes the controls while it is up, and on the frame it closes.
              * Only the A button answers it: a tap on the touch screen also reads as A. */
-            u32 buttons = ((in.down & BTN_A) && !in.touch ? 1 : 0) | (in.down & BTN_B ? 2 : 0); /* HidNpadButton_A / _B */
+            u32 buttons =
+                ((in.down & BTN_A) && !in.touch ? 1 : 0) | (in.down & BTN_B ? 2 : 0); /* HidNpadButton_A / _B */
             int was_open = update_open;
             int ust = NXUPDATE_Popup(buttons, &update_pop);
             if (ust == NXUPDATE_POPUP_EXIT) break;
             update_open = ust == NXUPDATE_POPUP_OPEN;
             if (update_open || was_open) {
                 key_event ev;
-                while (input_key(&ev)) {}
+                while (input_key(&ev)) {
+                }
             } else {
                 handle_keyboard();
                 handle_input(&in);

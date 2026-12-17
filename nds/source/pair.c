@@ -105,8 +105,23 @@ void pair_cancel(void)
     state = PAIR_IDLE;
 }
 
-pair_state_t pair_state(void) { return state; }
-const char *pair_code(void) { return code; }
-const char *pair_url(void) { return url; }
-const char *pair_token(void) { return token ? token : ""; }
-const char *pair_error(void) { return error[0] ? error : "Pairing failed."; }
+pair_state_t pair_state(void)
+{
+    return state;
+}
+const char *pair_code(void)
+{
+    return code;
+}
+const char *pair_url(void)
+{
+    return url;
+}
+const char *pair_token(void)
+{
+    return token ? token : "";
+}
+const char *pair_error(void)
+{
+    return error[0] ? error : "Pairing failed.";
+}

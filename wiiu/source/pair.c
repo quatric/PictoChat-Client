@@ -58,7 +58,8 @@ static void *pair_thread(void *arg)
     snprintf(endpoint, sizeof endpoint, "%s/api/v1/pictochat/pair/%s", server, code);
     int failures = 0;
     while (!cancelled) {
-        for (int i = 0; i < 20 && !cancelled; i++) usleep(100 * 1000);
+        for (int i = 0; i < 20 && !cancelled; i++)
+            usleep(100 * 1000);
         if (cancelled) break;
         if (http_request("GET", endpoint, NULL, NULL, 0, &res, NULL) < 0) {
             /* keep trying through short network hiccups */
@@ -74,8 +75,10 @@ static void *pair_thread(void *arg)
             cJSON *t = cJSON_GetObjectItemCaseSensitive(o, "token");
             if (cJSON_IsString(t)) {
                 token = strdup(t->valuestring);
-                if (token) state = PAIR_DONE;
-                else fail("Out of memory.");
+                if (token)
+                    state = PAIR_DONE;
+                else
+                    fail("Out of memory.");
             } else {
                 fail("PictoCard sent an unexpected answer.");
             }
@@ -118,8 +121,23 @@ void pair_cancel(void)
     state = PAIR_IDLE;
 }
 
-pair_state_t pair_state(void) { return state; }
-const char *pair_code(void) { return code; }
-const char *pair_url(void) { return url; }
-const char *pair_token(void) { return token ? token : ""; }
-const char *pair_error(void) { return error[0] ? error : "Pairing failed."; }
+pair_state_t pair_state(void)
+{
+    return state;
+}
+const char *pair_code(void)
+{
+    return code;
+}
+const char *pair_url(void)
+{
+    return url;
+}
+const char *pair_token(void)
+{
+    return token ? token : "";
+}
+const char *pair_error(void)
+{
+    return error[0] ? error : "Pairing failed.";
+}

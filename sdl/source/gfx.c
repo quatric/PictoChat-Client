@@ -9,8 +9,8 @@
 /* The canvas is a 16:9 picture, 852x480, letterboxed into a resizable window
  * (full screen on phones and tablets). SDL maps the mouse and touches back
  * onto the canvas. */
-#define TV_W 1280
-#define TV_H 720
+#define TV_W  1280
+#define TV_H  720
 #define PAD_W 854
 #define PAD_H 480
 
@@ -33,7 +33,7 @@ typedef struct {
 
 static output_t outputs[2];
 
-static u32 *stage_px2;   /* the stage doubled with nearest */
+static u32 *stage_px2; /* the stage doubled with nearest */
 static int stage_w, stage_h, stage_on;
 
 #define R(c) (((c) >> 16) & 0xFF)
@@ -74,13 +74,17 @@ void gfx_shutdown(void)
     stage_px2 = NULL;
 }
 
-int gfx_widescreen(void) { return 1; }
+int gfx_widescreen(void)
+{
+    return 1;
+}
 
 /* ── Cursor ──────────────────────────────────────────────────────────────── */
-/* The Wii pointer hand (Player 1) from PrimmR's Wii Pointer Cursors, https://primmr.dev/projects/wii-pointer-cursors/ */
+/* The Wii pointer hand (Player 1) from PrimmR's Wii Pointer Cursors, https://primmr.dev/projects/wii-pointer-cursors/
+ */
 #define CURSOR_HOT_X 10
 #define CURSOR_HOT_Y 1
-#define UNDER_MAX 64
+#define UNDER_MAX    64
 static image_t *pointer_img;
 static int pointer_tried;
 
@@ -95,7 +99,8 @@ static void pointer_texture(output_t *o)
         }
     }
     if (o->pointer_tex || !pointer_img) return;
-    o->pointer_tex = SDL_CreateTexture(o->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, pointer_img->w, pointer_img->h);
+    o->pointer_tex = SDL_CreateTexture(o->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, pointer_img->w,
+                                       pointer_img->h);
     if (!o->pointer_tex) return;
     SDL_UpdateTexture(o->pointer_tex, NULL, pointer_img->px, pointer_img->w * 4);
     SDL_SetTextureBlendMode(o->pointer_tex, SDL_BLENDMODE_BLEND);
@@ -140,10 +145,11 @@ void gfx_stage(const u32 *px, int w, int h, int invert)
 }
 
 /* Draw (x, y, w, h) of an upright picture lw x lh, turned rot degrees clockwise onto the screen */
-static void put(output_t *o, SDL_Texture *t, const SDL_Rect *src, float x, float y, float w, float h, int rot, int lw, int lh)
+static void put(output_t *o, SDL_Texture *t, const SDL_Rect *src, float x, float y, float w, float h, int rot, int lw,
+                int lh)
 {
     if (!rot) {
-        SDL_FRect d = { x, y, w, h };
+        SDL_FRect d = {x, y, w, h};
         SDL_RenderCopyF(o->renderer, t, src, &d);
         return;
     }
@@ -155,7 +161,7 @@ static void put(output_t *o, SDL_Texture *t, const SDL_Rect *src, float x, float
         px = cy;
         py = lw - cx;
     }
-    SDL_FRect d = { px - w / 2, py - h / 2, w, h };
+    SDL_FRect d = {px - w / 2, py - h / 2, w, h};
     SDL_RenderCopyExF(o->renderer, t, src, &d, rot, NULL, SDL_FLIP_NONE);
 }
 
@@ -164,7 +170,8 @@ static void draw_output(output_t *o, const gfx_view *v)
     /* the picture: uploaded when it changed, or when this screen last showed another one */
     if (!o->canvas_tex || o->canvas_w != v->w || o->canvas_h != v->h) {
         if (o->canvas_tex) SDL_DestroyTexture(o->canvas_tex);
-        o->canvas_tex = SDL_CreateTexture(o->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, v->w, v->h);
+        o->canvas_tex =
+            SDL_CreateTexture(o->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, v->w, v->h);
         SDL_SetTextureBlendMode(o->canvas_tex, SDL_BLENDMODE_NONE);
         SDL_SetTextureScaleMode(o->canvas_tex, SDL_ScaleModeLinear);
         o->canvas_w = v->w;
@@ -178,7 +185,8 @@ static void draw_output(output_t *o, const gfx_view *v)
             for (int y = 0; y < v->h; y++) {
                 const u32 *s = v->canvas + y * v->w;
                 u32 *d = (u32 *)((u8 *)dst + y * pitch);
-                for (int x = 0; x < v->w; x++) d[x] = s[x] | 0xFF000000;
+                for (int x = 0; x < v->w; x++)
+                    d[x] = s[x] | 0xFF000000;
             }
             SDL_UnlockTexture(o->canvas_tex);
         }
@@ -191,7 +199,8 @@ static void draw_output(output_t *o, const gfx_view *v)
 
     if (stage_on && v->npanes) {
         if (!o->stage_tex) {
-            o->stage_tex = SDL_CreateTexture(o->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, stage_w * 2, stage_h * 2);
+            o->stage_tex = SDL_CreateTexture(o->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+                                             stage_w * 2, stage_h * 2);
             if (o->stage_tex) {
                 SDL_SetTextureBlendMode(o->stage_tex, SDL_BLENDMODE_NONE);
                 SDL_SetTextureScaleMode(o->stage_tex, SDL_ScaleModeLinear);
@@ -200,7 +209,7 @@ static void draw_output(output_t *o, const gfx_view *v)
         if (o->stage_tex) {
             SDL_UpdateTexture(o->stage_tex, NULL, stage_px2, stage_w * 2 * 4);
             for (int i = 0; i < v->npanes; i++) {
-                SDL_Rect src = { 0, v->pane[i].sy * 2, stage_w * 2, v->pane[i].sh * 2 };
+                SDL_Rect src = {0, v->pane[i].sy * 2, stage_w * 2, v->pane[i].sh * 2};
                 put(o, o->stage_tex, &src, v->pane[i].x, v->pane[i].y, v->pane[i].w, v->pane[i].h, v->rot, v->w, v->h);
             }
         }
@@ -208,7 +217,7 @@ static void draw_output(output_t *o, const gfx_view *v)
     if (v->cursor) {
         pointer_texture(o);
         if (o->pointer_tex) {
-            SDL_FRect d = { v->cx - CURSOR_HOT_X, v->cy - CURSOR_HOT_Y, pointer_img->w, pointer_img->h };
+            SDL_FRect d = {v->cx - CURSOR_HOT_X, v->cy - CURSOR_HOT_Y, pointer_img->w, pointer_img->h};
             SDL_RenderCopyF(o->renderer, o->pointer_tex, NULL, &d);
         }
     }
@@ -248,7 +257,7 @@ void gfx_present(const gfx_view *tv, const gfx_view *gamepad)
 #ifdef AUTOTEST
     autotest_compose(tv);
 #endif
-    (void)gamepad; /* one screen */
+    (void)gamepad;                          /* one screen */
     SDL_RenderPresent(outputs[0].renderer); /* waits for the vertical blank */
 }
 
@@ -314,7 +323,8 @@ void gfx_fill(int x, int y, int w, int h, u32 color)
     int x1 = x + w > clip_x1 ? clip_x1 : x + w, y1 = y + h > clip_y1 ? clip_y1 : y + h;
     for (int j = y0; j < y1; j++) {
         u32 *p = &canvas[j * SW + x0];
-        for (int i = x0; i < x1; i++) *p++ = color;
+        for (int i = x0; i < x1; i++)
+            *p++ = color;
     }
 }
 
@@ -324,7 +334,8 @@ void gfx_fill_alpha(int x, int y, int w, int h, u32 color, int alpha)
     int x1 = x + w > clip_x1 ? clip_x1 : x + w, y1 = y + h > clip_y1 ? clip_y1 : y + h;
     for (int j = y0; j < y1; j++) {
         u32 *p = &canvas[j * SW + x0];
-        for (int i = x0; i < x1; i++, p++) *p = gfx_mix(*p, color, alpha);
+        for (int i = x0; i < x1; i++, p++)
+            *p = gfx_mix(*p, color, alpha);
     }
 }
 
@@ -369,14 +380,17 @@ void gfx_frame(int x, int y, int w, int h, int r, u32 fill, u32 border, int t)
 
 void gfx_grid(int x, int y, int w, int h, int step, u32 line)
 {
-    for (int j = 0; j < h; j += step) gfx_fill(x, y + j, w, 1, line);
-    for (int i = 0; i < w; i += step) gfx_fill(x + i, y, 1, h, line);
+    for (int j = 0; j < h; j += step)
+        gfx_fill(x, y + j, w, 1, line);
+    for (int i = 0; i < w; i += step)
+        gfx_fill(x + i, y, 1, h, line);
 }
 
 void gfx_circle(int cx, int cy, int r, u32 color)
 {
     for (int j = -r - 1; j <= r; j++)
-        for (int i = -r - 1; i <= r; i++) plot(cx + i, cy + j, color, coverage(i + 0.5f, j + 0.5f, r));
+        for (int i = -r - 1; i <= r; i++)
+            plot(cx + i, cy + j, color, coverage(i + 0.5f, j + 0.5f, r));
 }
 
 void gfx_ring(int cx, int cy, int r, int t, u32 color)
@@ -444,7 +458,10 @@ void gfx_blit_alpha(const image_t *img, int x, int y, int alpha)
     }
 }
 
-void gfx_blit(const image_t *img, int x, int y) { gfx_blit_alpha(img, x, y, 255); }
+void gfx_blit(const image_t *img, int x, int y)
+{
+    gfx_blit_alpha(img, x, y, 255);
+}
 
 void gfx_stretch(const image_t *img, int x, int y, int w, int h)
 {

@@ -12,7 +12,8 @@
 
 int main(int argc, char **argv)
 {
-    (void)argc; (void)argv;
+    (void)argc;
+    (void)argv;
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
     gfx_init();

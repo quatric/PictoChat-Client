@@ -131,20 +131,32 @@ int utf8_prev(const char *s, int pos)
 {
     if (pos <= 0) return 0;
     pos--;
-    while (pos > 0 && ((unsigned char)s[pos] & 0xC0) == 0x80) pos--;
+    while (pos > 0 && ((unsigned char)s[pos] & 0xC0) == 0x80)
+        pos--;
     return pos;
 }
 
 int utf8_encode(u32 cp, char *out)
 {
-    if (cp < 0x80) { out[0] = cp; return 1; }
-    if (cp < 0x800) { out[0] = 0xC0 | (cp >> 6); out[1] = 0x80 | (cp & 0x3F); return 2; }
+    if (cp < 0x80) {
+        out[0] = cp;
+        return 1;
+    }
+    if (cp < 0x800) {
+        out[0] = 0xC0 | (cp >> 6);
+        out[1] = 0x80 | (cp & 0x3F);
+        return 2;
+    }
     if (cp < 0x10000) {
-        out[0] = 0xE0 | (cp >> 12); out[1] = 0x80 | ((cp >> 6) & 0x3F); out[2] = 0x80 | (cp & 0x3F);
+        out[0] = 0xE0 | (cp >> 12);
+        out[1] = 0x80 | ((cp >> 6) & 0x3F);
+        out[2] = 0x80 | (cp & 0x3F);
         return 3;
     }
-    out[0] = 0xF0 | (cp >> 18); out[1] = 0x80 | ((cp >> 12) & 0x3F);
-    out[2] = 0x80 | ((cp >> 6) & 0x3F); out[3] = 0x80 | (cp & 0x3F);
+    out[0] = 0xF0 | (cp >> 18);
+    out[1] = 0x80 | ((cp >> 12) & 0x3F);
+    out[2] = 0x80 | ((cp >> 6) & 0x3F);
+    out[3] = 0x80 | (cp & 0x3F);
     return 4;
 }
 
@@ -152,11 +164,15 @@ int text_width_n(int font, int size, const char *s, int bytes)
 {
     const char *end = s + bytes;
     int w = 0;
-    while (s < end && *s) w += glyph(font, size, utf8_next(&s))->advance;
+    while (s < end && *s)
+        w += glyph(font, size, utf8_next(&s))->advance;
     return w;
 }
 
-int text_width(int font, int size, const char *s) { return text_width_n(font, size, s, strlen(s)); }
+int text_width(int font, int size, const char *s)
+{
+    return text_width_n(font, size, s, strlen(s));
+}
 
 static int baseline(int font, int size)
 {
@@ -191,7 +207,8 @@ void text_draw_fit(int font, int size, int x, int y, int max_w, u32 color, const
         return;
     }
     int ell = text_width(font, size, "...");
-    while (len > 0 && text_width_n(font, size, s, len) + ell > max_w) len = utf8_prev(s, len);
+    while (len > 0 && text_width_n(font, size, s, len) + ell > max_w)
+        len = utf8_prev(s, len);
     x = text_draw_n(font, size, x, y, color, s, len);
     text_draw(font, size, x, y, color, "...");
 }
@@ -222,7 +239,11 @@ int text_wrap(int font, int size, const char *s, int max_w, int *starts, int *le
         if (i >= total) break;
         pos = s[i] == '\n' ? i + 1 : i;
         if (pos >= total && s[i] == '\n') {
-            if (n < max_lines) { starts[n] = pos; lens[n] = 0; n++; }
+            if (n < max_lines) {
+                starts[n] = pos;
+                lens[n] = 0;
+                n++;
+            }
             break;
         }
     }
@@ -231,7 +252,7 @@ int text_wrap(int font, int size, const char *s, int max_w, int *starts, int *le
 
 /* ── DS text ─────────────────────────────────────────────────────────────── */
 
-#define DS_SIZE 10
+#define DS_SIZE     10
 #define DS_BASELINE 9
 
 int ds_text_n(int x, int y, u32 color, const char *s, int bytes)
@@ -248,6 +269,15 @@ int ds_text_n(int x, int y, u32 color, const char *s, int bytes)
     return x;
 }
 
-int ds_text(int x, int y, u32 color, const char *s) { return ds_text_n(x, y, color, s, strlen(s)); }
-int ds_width_n(const char *s, int bytes) { return text_width_n(FONT_DS, DS_SIZE, s, bytes); }
-int ds_width(const char *s) { return text_width_n(FONT_DS, DS_SIZE, s, strlen(s)); }
+int ds_text(int x, int y, u32 color, const char *s)
+{
+    return ds_text_n(x, y, color, s, strlen(s));
+}
+int ds_width_n(const char *s, int bytes)
+{
+    return text_width_n(FONT_DS, DS_SIZE, s, bytes);
+}
+int ds_width(const char *s)
+{
+    return text_width_n(FONT_DS, DS_SIZE, s, strlen(s));
+}

@@ -25,8 +25,11 @@ typedef struct {
     int w, h, rot;
     unsigned serial;
     int npanes;
-    struct { int sy, sh; float x, y, w, h; } pane[2];
-    int cursor, cx, cy;   /* the pointer, in screen pixels */
+    struct {
+        int sy, sh;
+        float x, y, w, h;
+    } pane[2];
+    int cursor, cx, cy; /* the pointer, in screen pixels */
 } gfx_view;
 
 /* The stage picture (w, h multiples of 2) the panes come from this frame */

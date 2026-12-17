@@ -7,8 +7,8 @@
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
-#define poll WSAPoll
-#define sock_close closesocket
+#define poll        WSAPoll
+#define sock_close  closesocket
 #define strncasecmp _strnicmp
 #else
 #include <strings.h>
@@ -30,7 +30,7 @@
 #include "certs.h"
 #include "version.h"
 
-#define TIMEOUT_MS 25000
+#define TIMEOUT_MS      25000
 #define ERR_SEND_FAILED -0x004E
 #define ERR_RECV_FAILED -0x004C
 
@@ -44,7 +44,8 @@ static pthread_mutex_t tls_lock = PTHREAD_MUTEX_INITIALIZER;
 
 int net_start(char *ip, size_t ip_len)
 {
-    (void)ip; (void)ip_len; /* the address is never shown; the OS owns the connection */
+    (void)ip;
+    (void)ip_len; /* the address is never shown; the OS owns the connection */
 #ifdef _WIN32
     static WSADATA wsa;
     if (!net_ready && WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return -1;
@@ -64,8 +65,8 @@ static int tls_init(char *err, size_t err_len)
     char personal[96];
     snprintf(personal, sizeof personal, "PictoChat %p %llu %lld", (void *)personal, (unsigned long long)gettime(),
              (long long)time(NULL));
-    int ret = mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy, (const unsigned char *)personal,
-                                    strlen(personal));
+    int ret =
+        mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy, (const unsigned char *)personal, strlen(personal));
     if (!ret) ret = mbedtls_x509_crt_parse(&cas, (const unsigned char *)PICTOCARD_CA_PEM, sizeof PICTOCARD_CA_PEM);
     if (ret < 0) {
         mbedtls_ssl_config_free(&conf);
@@ -105,7 +106,7 @@ static int sock_wouldblock(int e)
 
 static int wait_fd(int fd, int events)
 {
-    struct pollfd p = { .fd = fd, .events = events, .revents = 0 };
+    struct pollfd p = {.fd = fd, .events = events, .revents = 0};
     int ret;
     do {
         ret = poll(&p, 1, TIMEOUT_MS);
@@ -173,11 +174,24 @@ static int conn_read(conn_t *c, void *buf, size_t len)
 static int parse_url(const char *url, int *tls, char *host, size_t host_len, int *port, const char **path)
 {
     const char *p;
-    if (!strncmp(url, "https://", 8)) { *tls = 1; *port = 443; p = url + 8; }
-    else if (!strncmp(url, "http://", 7)) { *tls = 0; *port = 80; p = url + 7; }
-    else if (!strncmp(url, "wss://", 6)) { *tls = 1; *port = 443; p = url + 6; }
-    else if (!strncmp(url, "ws://", 5)) { *tls = 0; *port = 80; p = url + 5; }
-    else return -1;
+    if (!strncmp(url, "https://", 8)) {
+        *tls = 1;
+        *port = 443;
+        p = url + 8;
+    } else if (!strncmp(url, "http://", 7)) {
+        *tls = 0;
+        *port = 80;
+        p = url + 7;
+    } else if (!strncmp(url, "wss://", 6)) {
+        *tls = 1;
+        *port = 443;
+        p = url + 6;
+    } else if (!strncmp(url, "ws://", 5)) {
+        *tls = 0;
+        *port = 80;
+        p = url + 5;
+    } else
+        return -1;
     const char *end = p + strcspn(p, ":/");
     if ((size_t)(end - p) >= host_len || end == p) return -1;
     memcpy(host, p, end - p);
@@ -192,8 +206,10 @@ static int parse_url(const char *url, int *tls, char *host, size_t host_len, int
 
 static void fail(http_response *res, const char *msg, int code)
 {
-    if (code) snprintf(res->error, sizeof res->error, "%s (%d)", msg, code);
-    else snprintf(res->error, sizeof res->error, "%s", msg);
+    if (code)
+        snprintf(res->error, sizeof res->error, "%s (%d)", msg, code);
+    else
+        snprintf(res->error, sizeof res->error, "%s", msg);
 }
 
 static int dechunk(char *body, size_t len, size_t *out_len)
@@ -254,7 +270,7 @@ static int conn_open(conn_t *c, int tls, const char *host, int port, char *err, 
         return -1;
     }
 #ifdef SO_NOSIGPIPE
-    setsockopt(c->fd, SOL_SOCKET, SO_NOSIGPIPE, &(int){ 1 }, sizeof(int));
+    setsockopt(c->fd, SOL_SOCKET, SO_NOSIGPIPE, &(int){1}, sizeof(int));
 #endif
     int ret = connect(c->fd, (struct sockaddr *)&sa, sizeof sa);
     if (ret < 0) {
@@ -300,8 +316,8 @@ static void conn_close(conn_t *c)
     c->fd = -1;
 }
 
-int http_request(const char *method, const char *url, const char *content_type, const char *body,
-                 size_t body_len, http_response *res, volatile int *progress)
+int http_request(const char *method, const char *url, const char *content_type, const char *body, size_t body_len,
+                 http_response *res, volatile int *progress)
 {
     memset(res, 0, sizeof *res);
     int tls, port;
@@ -326,8 +342,7 @@ int http_request(const char *method, const char *url, const char *content_type, 
         goto done;
     }
     if (body) {
-        int m = snprintf(head + n, sizeof head - (size_t)n,
-                         "Content-Type: %s\r\nContent-Length: %u\r\n",
+        int m = snprintf(head + n, sizeof head - (size_t)n, "Content-Type: %s\r\nContent-Length: %u\r\n",
                          content_type ? content_type : "application/json", (unsigned)body_len);
         if (m < 0 || (size_t)m >= sizeof head - (size_t)n) {
             fail(res, "The request header is too long.", 0);
@@ -372,7 +387,9 @@ int http_request(const char *method, const char *url, const char *content_type, 
         int r = conn_read(&c, buf + len, cap - len);
         if (r <= 0) {
             if (r < 0 && !len) {
-                fail(res, r == MBEDTLS_ERR_SSL_TIMEOUT ? "The server took too long to answer." : "The connection was lost.", r);
+                fail(res,
+                     r == MBEDTLS_ERR_SSL_TIMEOUT ? "The server took too long to answer." : "The connection was lost.",
+                     r);
                 goto done;
             }
             break;
@@ -437,14 +454,20 @@ net_conn *net_conn_open(const char *url, char *host_out, size_t host_len, const 
     return c;
 }
 
-int net_conn_write(net_conn *c, const void *data, size_t len) { return conn_write(c, data, len); }
+int net_conn_write(net_conn *c, const void *data, size_t len)
+{
+    return conn_write(c, data, len);
+}
 
-int net_conn_read(net_conn *c, void *buf, size_t len) { return conn_read(c, buf, len); }
+int net_conn_read(net_conn *c, void *buf, size_t len)
+{
+    return conn_read(c, buf, len);
+}
 
 int net_conn_wait(net_conn *c, int timeout_ms)
 {
     if (c->tls && mbedtls_ssl_get_bytes_avail(&c->ssl) > 0) return 1;
-    struct pollfd p = { .fd = c->fd, .events = POLLIN, .revents = 0 };
+    struct pollfd p = {.fd = c->fd, .events = POLLIN, .revents = 0};
     int ret = poll(&p, 1, timeout_ms);
     if (ret < 0) return ret;
     return ret > 0 && (p.revents & (POLLIN | POLLHUP | POLLERR)) ? 1 : 0;

@@ -13,13 +13,16 @@ typedef int16_t s16;
 typedef int32_t s32;
 typedef int64_t s64;
 
-static inline u64 gettime(void) { return (u64)OSGetTime(); }
+static inline u64 gettime(void)
+{
+    return (u64)OSGetTime();
+}
 #define ticks_to_millisecs(t) ((u64)OSTicksToMilliseconds(t))
 #define ticks_to_microsecs(t) ((u64)OSTicksToMicroseconds(t))
 
 /* Where the app keeps settings.txt (and test files) on the SD card */
-#define SD_ROOT "fs:/vol/external01"
-#define APP_DIR SD_ROOT "/wiiu/apps/PictoChat"
+#define SD_ROOT               "fs:/vol/external01"
+#define APP_DIR               SD_ROOT "/wiiu/apps/PictoChat"
 
 /* Start a thread with its own stack; 0 on success */
 #include <pthread.h>

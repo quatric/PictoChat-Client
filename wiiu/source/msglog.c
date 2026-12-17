@@ -6,15 +6,15 @@
 #include "font.h"
 #include "stage.h"
 
-#define MAX_ITEMS 120
-#define GAP 2
-#define BOX_X 21          /* where message boxes sit, on both screens */
-#define INPUT_Y 207       /* the compose box's top on the bottom screen */
-#define VIEW_BOTTOM 191
+#define MAX_ITEMS    120
+#define GAP          2
+#define BOX_X        21  /* where message boxes sit, on both screens */
+#define INPUT_Y      207 /* the compose box's top on the bottom screen */
+#define VIEW_BOTTOM  191
 #define SCROLL_SPEED 4
 
 typedef struct {
-    int image;            /* a banner image, or -1 for a message */
+    int image; /* a banner image, or -1 for a message */
     char name[32];
     int text_x;
     pc_msg msg;
@@ -23,14 +23,15 @@ typedef struct {
 
 static item_t items[MAX_ITEMS];
 static int count;
-static int pos;           /* the item the view rests on */
-static float offset;      /* y of the list's top, animated towards target */
-static int follow = 1;    /* keep the newest item in view */
+static int pos;        /* the item the view rests on */
+static float offset;   /* y of the list's top, animated towards target */
+static int follow = 1; /* keep the newest item in view */
 
 static int item_top(int index)
 {
     int y = 0;
-    for (int i = 0; i < index; i++) y += items[i].h + GAP;
+    for (int i = 0; i < index; i++)
+        y += items[i].h + GAP;
     return y;
 }
 
@@ -88,8 +89,10 @@ static void copy_msg(pc_msg *dst, const pc_msg *src)
 {
     *dst = *src;
     dst->ops = src->nops ? malloc(src->nops * sizeof(pc_op)) : NULL;
-    if (dst->ops) memcpy(dst->ops, src->ops, src->nops * sizeof(pc_op));
-    else dst->nops = 0;
+    if (dst->ops)
+        memcpy(dst->ops, src->ops, src->nops * sizeof(pc_op));
+    else
+        dst->nops = 0;
     dst->tbs = src->ntbs ? calloc(src->ntbs, sizeof(pc_textbox)) : NULL;
     dst->ntbs = dst->tbs ? src->ntbs : 0;
     for (int i = 0; i < dst->ntbs; i++) {
@@ -152,7 +155,7 @@ void log_draw(void)
         item_t *it = &items[i];
         if (y + it->h >= 0 && y < 192) {
             if (it->image >= 0) {
-                stage_flip(0);   /* pict.chat makes these with new PIXI.Sprite, so no hue flip */
+                stage_flip(0); /* pict.chat makes these with new PIXI.Sprite, so no hue flip */
                 stage_blit(img[it->image], BOX_X, y, 0xFFFFFF, 255);
                 stage_flip(1);
                 if (it->name[0]) ds_text(BOX_X + it->text_x, y + 4, 0xD3CBC3, it->name);
@@ -173,7 +176,10 @@ int msg_height(const pc_msg *m)
     return bg ? bg->h : 22 + (m->lines - 1) * 16;
 }
 
-static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+static float clampf(float v, float lo, float hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
 
 void ops_draw(const pc_op *ops, int n, int ox, int oy, int clip_lines)
 {
@@ -188,10 +194,10 @@ void ops_draw(const pc_op *ops, int n, int ox, int oy, int clip_lines)
         }
         switch (ops[i].type) {
         case OP_LINE: {
-            u32 color = mode == 1 ? 0xFBFBFB
-                      : mode == 2 ? dk(rainbow(deg))
-                      : mode == 3 ? (cidx <= 1 ? PEN_COLORS[cidx] : dk(PEN_COLORS[cidx]))
-                                  : 0x000000;
+            u32 color = mode == 1   ? 0xFBFBFB
+                        : mode == 2 ? dk(rainbow(deg))
+                        : mode == 3 ? (cidx <= 1 ? PEN_COLORS[cidx] : dk(PEN_COLORS[cidx]))
+                                    : 0x000000;
             if (mode == 2) deg = (deg + 12) % 360;
             int w = width + ((mode == 1 || (mode == 3 && cidx == 0)) && width == 2);
             if (have) stage_line(px + ox, py + oy, x + ox, y + oy, w, color);
@@ -206,11 +212,21 @@ void ops_draw(const pc_op *ops, int n, int ox, int oy, int clip_lines)
             py = y;
             have = 1;
             break;
-        case OP_BIG: width = 2; break;
-        case OP_SMALL: width = 1; break;
-        case OP_PEN: mode = 0; break;
-        case OP_ERASER: mode = 1; break;
-        case OP_RAINBOW: mode = 2; break;
+        case OP_BIG:
+            width = 2;
+            break;
+        case OP_SMALL:
+            width = 1;
+            break;
+        case OP_PEN:
+            mode = 0;
+            break;
+        case OP_ERASER:
+            mode = 1;
+            break;
+        case OP_RAINBOW:
+            mode = 2;
+            break;
         case OP_COLOR:
             cidx = (int)ops[i].x;
             mode = cidx >= 0 && cidx < 16 ? 3 : 0;

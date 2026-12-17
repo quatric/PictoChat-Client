@@ -29,7 +29,10 @@ void gfx_init(void)
 
 static int invert_present;
 
-void gfx_wait(void) { swiWaitForVBlank(); }
+void gfx_wait(void)
+{
+    swiWaitForVBlank();
+}
 
 void gfx_present(int top, int bottom)
 {
@@ -40,7 +43,8 @@ void gfx_present(int top, int bottom)
             if (!(half ? bottom : top)) continue;
             const u32 *s = (const u32 *)(canvas + half * STAGE_W * 192);
             u32 *d = (u32 *)(half ? vram_bottom : vram_top);
-            for (int i = 0; i < STAGE_W * 192 / 2; i++) d[i] = s[i] ^ 0x7FFF7FFF;
+            for (int i = 0; i < STAGE_W * 192 / 2; i++)
+                d[i] = s[i] ^ 0x7FFF7FFF;
         }
         return;
     }
@@ -57,7 +61,10 @@ void gfx_present(int top, int bottom)
 #define G8(c) (((c) >> 8) & 0xFF)
 #define B8(c) ((c) & 0xFF)
 
-static inline u16 px_of(u32 c) { return 0x8000 | (R8(c) >> 3) | ((G8(c) >> 3) << 5) | ((B8(c) >> 3) << 10); }
+static inline u16 px_of(u32 c)
+{
+    return 0x8000 | (R8(c) >> 3) | ((G8(c) >> 3) << 5) | ((B8(c) >> 3) << 10);
+}
 
 /* alpha 0..255 of s over d */
 static inline u16 mix(u16 d, u16 s, int a)
@@ -74,22 +81,33 @@ static u8 tint_r[32], tint_g[32], tint_b[32];
 static u32 tint_for = 0xFFFFFFFF;
 static u8 mul31[32][32]; /* a * b / 31 */
 static int tables_ready;
-static u8 two_thirds[94];   /* (sum of three 5-bit channels) * 2 / 3 */
+static u8 two_thirds[94]; /* (sum of three 5-bit channels) * 2 / 3 */
 
 /* Dark mode: the finished canvas is inverted on its way to the screens (see gfx_present), and sprites that
  * pict.chat loads as textures are hue-flipped first (PIXI's ColorMatrixFilter.hue(180)), so they keep their hues. */
 int stage_dark_on;
 static int flip_on = 1;
-void stage_set_dark(int on) { stage_dark_on = on; }
-void stage_flip(int on) { flip_on = on; }
-void gfx_set_invert(int on) { invert_present = on; }
+void stage_set_dark(int on)
+{
+    stage_dark_on = on;
+}
+void stage_flip(int on)
+{
+    flip_on = on;
+}
+void gfx_set_invert(int on)
+{
+    invert_present = on;
+}
 #define FLIPPING() (flip_on && stage_dark_on)
 
 static void make_tables(void)
 {
     for (int a = 0; a < 32; a++)
-        for (int b = 0; b < 32; b++) mul31[a][b] = a * b / 31;
-    for (int i = 0; i < 94; i++) two_thirds[i] = i * 2 / 3;
+        for (int b = 0; b < 32; b++)
+            mul31[a][b] = a * b / 31;
+    for (int i = 0; i < 94; i++)
+        two_thirds[i] = i * 2 / 3;
     tables_ready = 1;
 }
 
@@ -109,14 +127,19 @@ static void set_tint(u32 tint)
 static inline u16 hue_px(u16 c)
 {
     int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31, s = two_thirds[r + g + b];
-    r = s - r; g = s - g; b = s - b;
+    r = s - r;
+    g = s - g;
+    b = s - b;
     r = r < 0 ? 0 : r > 31 ? 31 : r;
     g = g < 0 ? 0 : g > 31 ? 31 : g;
     b = b < 0 ? 0 : b > 31 ? 31 : b;
     return 0x8000 | r | g << 5 | b << 10;
 }
 
-static inline u16 tint_px(u16 c) { return 0x8000 | tint_r[c & 31] | tint_g[(c >> 5) & 31] << 5 | tint_b[(c >> 10) & 31] << 10; }
+static inline u16 tint_px(u16 c)
+{
+    return 0x8000 | tint_r[c & 31] | tint_g[(c >> 5) & 31] << 5 | tint_b[(c >> 10) & 31] << 10;
+}
 
 u32 brighten(u32 c, int percent)
 {
@@ -130,7 +153,7 @@ u32 brighten(u32 c, int percent)
 u32 rainbow(int h)
 {
     /* hsl2rgb2dec(h, 1, 0.5) from pict.chat, in integers: each channel is a trapezoid over the hue */
-    static const int N[3] = { 0, 240, 120 };
+    static const int N[3] = {0, 240, 120};
     u32 out = 0;
     h = ((h % 360) + 360) % 360;
     for (int c = 0; c < 3; c++) {
@@ -193,7 +216,8 @@ void gfx_fill(int x, int y, int w, int h, u32 color)
     u16 p = px_of(color);
     for (int j = 0; j < h; j++) {
         u16 *row = canvas + (y + j) * STAGE_W + x;
-        for (int i = 0; i < w; i++) row[i] = p;
+        for (int i = 0; i < w; i++)
+            row[i] = p;
     }
 }
 
@@ -207,7 +231,8 @@ void gfx_fill_alpha(int x, int y, int w, int h, u32 color, int alpha)
     u16 p = px_of(color);
     for (int j = 0; j < h; j++) {
         u16 *row = canvas + (y + j) * STAGE_W + x;
-        for (int i = 0; i < w; i++) row[i] = mix(row[i], p, alpha);
+        for (int i = 0; i < w; i++)
+            row[i] = mix(row[i], p, alpha);
     }
 }
 
@@ -235,8 +260,10 @@ static const u8 *row_kinds(image_t *img)
             const u16 *p = img->px + y * img->w;
             int opaque = 1, clear = 1;
             for (int x = 0; x < img->w; x++) {
-                if (p[x] & 0x8000) clear = 0;
-                else opaque = 0;
+                if (p[x] & 0x8000)
+                    clear = 0;
+                else
+                    opaque = 0;
             }
             img->row_kind[y] = clear ? 0 : opaque ? 1 : 2;
         }
@@ -338,7 +365,8 @@ void stage_line(int x0, int y0, int x1, int y1, int width, u32 color)
             int w = width, h = width, cx = x, cy = y;
             if (clip_rect(&cx, &cy, &w, &h))
                 for (int j = 0; j < h; j++)
-                    for (int k = 0; k < w; k++) canvas[(cy + j) * STAGE_W + cx + k] = p;
+                    for (int k = 0; k < w; k++)
+                        canvas[(cy + j) * STAGE_W + cx + k] = p;
         }
     }
 }

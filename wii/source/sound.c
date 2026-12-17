@@ -11,11 +11,15 @@ void sound_init(void)
 {
     ASND_Init();
     ASND_Pause(0);
-    for (int i = 0; i < SND_COUNT; i++) last_voice[i] = -1;
+    for (int i = 0; i < SND_COUNT; i++)
+        last_voice[i] = -1;
     ready = 1;
 }
 
-void sound_volume(int v) { volume = v < 0 ? 0 : v > 255 ? 255 : v; }
+void sound_volume(int v)
+{
+    volume = v < 0 ? 0 : v > 255 ? 255 : v;
+}
 
 void sound_play(int id)
 {

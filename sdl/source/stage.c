@@ -6,7 +6,7 @@
 static u32 *stage_px;
 static u32 *saved_canvas;
 static int saved_w, saved_h;
-static u32 *pad_canvas;              /* the GamePad's own picture, when it differs from the TV's */
+static u32 *pad_canvas; /* the GamePad's own picture, when it differs from the TV's */
 static u32 *sel_canvas;
 static int sel_w, sel_h, selected = SCREEN_TV;
 
@@ -38,9 +38,18 @@ static layout_t layouts[2];
 int stage_dark_on;
 static int flip;
 
-void stage_set_dark(int on) { stage_dark_on = on; }
-int stage_dark(void) { return stage_dark_on; }
-void stage_flip(int on) { flip = on; }
+void stage_set_dark(int on)
+{
+    stage_dark_on = on;
+}
+int stage_dark(void)
+{
+    return stage_dark_on;
+}
+void stage_flip(int on)
+{
+    flip = on;
+}
 
 /* PIXI's ColorMatrixFilter.hue(180): every channel becomes 2/3 of the sum minus itself */
 static inline u32 hue_flip(u32 c)
@@ -56,16 +65,23 @@ static inline u32 hue_flip(u32 c)
 }
 
 static const char *const VIEW_NAMES[VIEW_COUNT] = {
-    "Both screens", "Bottom screen", "Top screen", "Side by side", "Large bottom screen",
-    "Large top screen", "TV and GamePad", "Upright GamePad", "Upright GamePad (flipped)",
+    "Both screens",   "Bottom screen",       "Top screen",
+    "Side by side",   "Large bottom screen", "Large top screen",
+    "TV and GamePad", "Upright GamePad",     "Upright GamePad (flipped)",
 };
 
 static const char *const VIEW_KEYS[VIEW_COUNT] = {
     "both", "bottom", "top", "side", "big-bottom", "big-top", "split", "upright", "upright-flipped",
 };
 
-const char *stage_view_name(int v) { return v >= 0 && v < VIEW_COUNT ? VIEW_NAMES[v] : ""; }
-const char *stage_view_key(int v) { return v >= 0 && v < VIEW_COUNT ? VIEW_KEYS[v] : VIEW_KEYS[0]; }
+const char *stage_view_name(int v)
+{
+    return v >= 0 && v < VIEW_COUNT ? VIEW_NAMES[v] : "";
+}
+const char *stage_view_key(int v)
+{
+    return v >= 0 && v < VIEW_COUNT ? VIEW_KEYS[v] : VIEW_KEYS[0];
+}
 
 int stage_view_from_key(const char *key)
 {
@@ -156,11 +172,26 @@ void stage_set_view(int v)
     }
 }
 
-int stage_view(void) { return view; }
-const layout_t *stage_layout(int screen) { return &layouts[screen == SCREEN_GAMEPAD]; }
-int stage_mirrored(void) { return view != VIEW_SPLIT && view != VIEW_TALL && view != VIEW_TALL_FLIP; }
-int stage_gamepad_turn(void) { return layouts[SCREEN_GAMEPAD].rot; }
-u32 *stage_canvas(int screen) { return screen == SCREEN_GAMEPAD ? pad_canvas : canvas; }
+int stage_view(void)
+{
+    return view;
+}
+const layout_t *stage_layout(int screen)
+{
+    return &layouts[screen == SCREEN_GAMEPAD];
+}
+int stage_mirrored(void)
+{
+    return view != VIEW_SPLIT && view != VIEW_TALL && view != VIEW_TALL_FLIP;
+}
+int stage_gamepad_turn(void)
+{
+    return layouts[SCREEN_GAMEPAD].rot;
+}
+u32 *stage_canvas(int screen)
+{
+    return screen == SCREEN_GAMEPAD ? pad_canvas : canvas;
+}
 
 void stage_init(void)
 {
@@ -251,7 +282,10 @@ void stage_present(void)
     }
 }
 
-const u32 *stage_pixels(void) { return stage_px; }
+const u32 *stage_pixels(void)
+{
+    return stage_px;
+}
 
 void stage_rect(int *x, int *y, int *w, int *h)
 {
@@ -384,7 +418,7 @@ u32 rainbow(int h)
     /* hsl2rgb2dec(h, 1, 0.5) from pict.chat */
     float l = 0.5f, a = 0.5f;
     u32 out = 0;
-    const int ns[3] = { 0, 8, 4 };
+    const int ns[3] = {0, 8, 4};
     for (int c = 0; c < 3; c++) {
         float k = fmodf(ns[c] + h / 30.0f, 12.0f);
         float v = fmaxf(fminf(fminf(k - 3, 9 - k), 1), -1);

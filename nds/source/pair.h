@@ -10,6 +10,6 @@ void pair_tick(void);
 void pair_cancel(void);
 pair_state_t pair_state(void);
 const char *pair_code(void);
-const char *pair_url(void);     /* what the QR code points at */
+const char *pair_url(void); /* what the QR code points at */
 const char *pair_token(void);
 const char *pair_error(void);

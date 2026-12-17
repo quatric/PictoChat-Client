@@ -77,7 +77,8 @@ int main(void)
     printf("%s mode\n\n", isDSiMode() ? "DSi" : "DS");
 
     printf("Wi-Fi...\n");
-    if (net_start(NULL, 0) < 0) fail("Wi-Fi", "Could not connect with the saved settings.\nIn DS mode only WEP or open networks work.");
+    if (net_start(NULL, 0) < 0)
+        fail("Wi-Fi", "Could not connect with the saved settings.\nIn DS mode only WEP or open networks work.");
     printf("  connected\n\n");
 
     char host[64], err[160] = "";
@@ -92,7 +93,8 @@ int main(void)
 
     unsigned char key_raw[16], buf[1024];
     char key[32], req[512];
-    for (int i = 0; i < 16; i++) key_raw[i] = rand() & 255;
+    for (int i = 0; i < 16; i++)
+        key_raw[i] = rand() & 255;
     base64(key_raw, 16, key);
     int n = snprintf(req, sizeof req,
                      "GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
@@ -114,8 +116,10 @@ int main(void)
     /* The first frame: start with whatever came in after the header, then read more if it is incomplete. */
     unsigned char frame[1030];
     int fl = total - hl;
-    if (fl > 0) memcpy(frame, buf + hl, fl < (int)sizeof frame - 1 ? fl : (int)sizeof frame - 1);
-    else fl = 0;
+    if (fl > 0)
+        memcpy(frame, buf + hl, fl < (int)sizeof frame - 1 ? fl : (int)sizeof frame - 1);
+    else
+        fl = 0;
     if (fl < 2 && net_conn_wait(c, 10000) > 0) {
         int r = net_conn_read(c, frame + fl, sizeof frame - 1 - fl);
         if (r > 0) fl += r;
@@ -125,7 +129,10 @@ int main(void)
     printf("First message from the server:\n\n");
     if (fl >= 2 && (frame[0] & 0x0F) == 1) {
         int plen = frame[1] & 0x7F, off = 2;
-        if (plen == 126 && fl >= 4) { plen = frame[2] << 8 | frame[3]; off = 4; }
+        if (plen == 126 && fl >= 4) {
+            plen = frame[2] << 8 | frame[3];
+            off = 4;
+        }
         int avail = fl - off < plen ? fl - off : plen;
         if (avail > 0) {
             frame[off + avail] = 0;
@@ -138,7 +145,7 @@ int main(void)
     }
 
     /* A masked close frame with status 1000. */
-    unsigned char close_frame[8] = { 0x88, 0x82, 0x12, 0x34, 0x56, 0x78, 0x03 ^ 0x12, 0xE8 ^ 0x34 };
+    unsigned char close_frame[8] = {0x88, 0x82, 0x12, 0x34, 0x56, 0x78, 0x03 ^ 0x12, 0xE8 ^ 0x34};
     net_conn_write(c, close_frame, sizeof close_frame);
     net_conn_close(c);
     net_stop();

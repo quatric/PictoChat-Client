@@ -4,12 +4,12 @@
 typedef struct {
     char name[16];
     u32 color;
-    char chat[128];     /* the PictoChat Online WebSocket */
-    char site[128];     /* the Origin the chat server expects */
-    char pair[128];     /* captcha pairing (pictocard.net) */
-    int captcha;        /* 0 for self-hosted servers without a captcha */
-    int volume;         /* 0..100 */
-    int dark;           /* pict.chat's dark mode */
+    char chat[128]; /* the PictoChat Online WebSocket */
+    char site[128]; /* the Origin the chat server expects */
+    char pair[128]; /* captcha pairing (pictocard.net) */
+    int captcha;    /* 0 for self-hosted servers without a captcha */
+    int volume;     /* 0..100 */
+    int dark;       /* pict.chat's dark mode */
 } settings_t;
 
 extern settings_t settings;

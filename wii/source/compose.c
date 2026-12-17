@@ -10,9 +10,9 @@
 #include "stage.h"
 #include "keys.h"
 
-#define MAX_TB 64
+#define MAX_TB   64
 #define TB_BYTES 1024
-#define MAX_OPS 20000
+#define MAX_OPS  20000
 
 typedef struct {
     float x, y;
@@ -23,14 +23,29 @@ typedef struct {
     int x, y, w, h;
 } rect_t;
 
-enum { T_SEND, T_RENEW, T_CLEAR, T_BIG, T_SMALL, T_PEN, T_ERASER, T_UP, T_DOWN, T_EXIT,
-       T_KB0, T_KB3, T_KB4, T_KB5, T_KB6, T_COUNT };
+enum {
+    T_SEND,
+    T_RENEW,
+    T_CLEAR,
+    T_BIG,
+    T_SMALL,
+    T_PEN,
+    T_ERASER,
+    T_UP,
+    T_DOWN,
+    T_EXIT,
+    T_KB0,
+    T_KB3,
+    T_KB4,
+    T_KB5,
+    T_KB6,
+    T_COUNT
+};
 
 static const rect_t TOOLS[T_COUNT] = {
-    { 225, 296, 31, 30 }, { 225, 327, 31, 23 }, { 225, 351, 31, 24 },
-    { 2, 263, 14, 14 }, { 2, 278, 14, 14 }, { 2, 230, 14, 13 }, { 2, 244, 14, 13 },
-    { 2, 194, 14, 14 }, { 2, 209, 14, 14 }, { 245, 193, 10, 10 },
-    { 2, 299, 14, 14 }, { 2, 316, 14, 14 }, { 2, 333, 14, 14 }, { 2, 350, 14, 14 }, { 2, 367, 14, 14 },
+    {225, 296, 31, 30}, {225, 327, 31, 23}, {225, 351, 31, 24}, {2, 263, 14, 14}, {2, 278, 14, 14},
+    {2, 230, 14, 13},   {2, 244, 14, 13},   {2, 194, 14, 14},   {2, 209, 14, 14}, {245, 193, 10, 10},
+    {2, 299, 14, 14},   {2, 316, 14, 14},   {2, 333, 14, 14},   {2, 350, 14, 14}, {2, 367, 14, 14},
 };
 
 static rect_t normal_keys[50], other_keys[59];
@@ -43,11 +58,11 @@ static pc_op *ops;
 static int nops, ops_cap;
 static int kb_mode, jp_mode;
 static int big_pen = 1, eraser, rainbow_pen, rainbow_deg;
-static int pen_color = -1;  /* a palette colour (PEN_COLORS) other than black, or -1 */
+static int pen_color = -1;                          /* a palette colour (PEN_COLORS) other than black, or -1 */
 static int picker, picker_armed, picker_hover = -1; /* the colour palette, opened by holding the pen icon */
-static int hit_frame;       /* the frame a tool was pressed on */
+static int hit_frame;                               /* the frame a tool was pressed on */
 static int pen_before_eraser = -1;
-static int color_before_eraser = -1;  /* rainbow_pen, while a tablet pen's eraser end is in use */
+static int color_before_eraser = -1; /* rainbow_pen, while a tablet pen's eraser end is in use */
 static int drawing, draw_sound_cooldown;
 static float last_x, last_y;
 
@@ -66,26 +81,32 @@ static pc_msg last_sent;
 static void build_keys(void)
 {
     int k = 0;
-    for (int i = 0; i < 12; i++) normal_keys[k++] = (rect_t){ 26 + 16 * i, 297, 15, 14 };
-    for (int i = 0; i < 10; i++) normal_keys[k++] = (rect_t){ 35 + 16 * i, 312, 15, 15 };
-    normal_keys[k++] = (rect_t){ 195, 312, 25, 15 };
-    for (int i = 0; i < 10; i++) normal_keys[k++] = (rect_t){ 26 + 16 * i, 328, 15, 15 };
-    normal_keys[k++] = (rect_t){ 186, 328, 34, 15 };
-    normal_keys[k++] = (rect_t){ 24, 344, 25, 15 };
-    for (int i = 0; i < 10; i++) normal_keys[k++] = (rect_t){ 50 + 16 * i, 344, 15, 15 };
-    normal_keys[k++] = (rect_t){ 58, 360, 15, 14 };
-    normal_keys[k++] = (rect_t){ 74, 360, 15, 14 };
-    normal_keys[k++] = (rect_t){ 90, 360, 79, 14 };
-    normal_keys[k++] = (rect_t){ 170, 360, 15, 14 };
-    normal_keys[k++] = (rect_t){ 186, 360, 15, 14 };
+    for (int i = 0; i < 12; i++)
+        normal_keys[k++] = (rect_t){26 + 16 * i, 297, 15, 14};
+    for (int i = 0; i < 10; i++)
+        normal_keys[k++] = (rect_t){35 + 16 * i, 312, 15, 15};
+    normal_keys[k++] = (rect_t){195, 312, 25, 15};
+    for (int i = 0; i < 10; i++)
+        normal_keys[k++] = (rect_t){26 + 16 * i, 328, 15, 15};
+    normal_keys[k++] = (rect_t){186, 328, 34, 15};
+    normal_keys[k++] = (rect_t){24, 344, 25, 15};
+    for (int i = 0; i < 10; i++)
+        normal_keys[k++] = (rect_t){50 + 16 * i, 344, 15, 15};
+    normal_keys[k++] = (rect_t){58, 360, 15, 14};
+    normal_keys[k++] = (rect_t){74, 360, 15, 14};
+    normal_keys[k++] = (rect_t){90, 360, 79, 14};
+    normal_keys[k++] = (rect_t){170, 360, 15, 14};
+    normal_keys[k++] = (rect_t){186, 360, 15, 14};
 
     k = 0;
-    other_keys[k++] = (rect_t){ 202, 360, 18, 15 };
-    other_keys[k++] = (rect_t){ 202, 328, 18, 31 };
-    other_keys[k++] = (rect_t){ 202, 312, 18, 15 };
-    for (int i = 0; i < 5; i++) other_keys[k++] = (rect_t){ 24, 296 + 16 * i, 17, 15 };
-    for (int i = 0; i < 50; i++) other_keys[k++] = (rect_t){ 42 + 16 * (i % 10), 296 + 16 * (i / 10), 15, 15 };
-    other_keys[k++] = (rect_t){ 202, 296, 18, 15 };
+    other_keys[k++] = (rect_t){202, 360, 18, 15};
+    other_keys[k++] = (rect_t){202, 328, 18, 31};
+    other_keys[k++] = (rect_t){202, 312, 18, 15};
+    for (int i = 0; i < 5; i++)
+        other_keys[k++] = (rect_t){24, 296 + 16 * i, 17, 15};
+    for (int i = 0; i < 50; i++)
+        other_keys[k++] = (rect_t){42 + 16 * (i % 10), 296 + 16 * (i / 10), 15, 15};
+    other_keys[k++] = (rect_t){202, 296, 18, 15};
 }
 
 static int inside(const rect_t *r, float x, float y)
@@ -97,17 +118,34 @@ static int inside(const rect_t *r, float x, float y)
 static const char *const *layout(int *count)
 {
     switch (kb_mode) {
-    case 1: *count = 50; return K_SHIFT;
-    case 2: *count = 50; return K_CAPS;
-    case 3: *count = 55; return K_ACCENTS;
-    case 4: *count = 59; return jp_mode ? K_JAPANESE2 : K_JAPANESE;
-    case 5: *count = 58; return K_SYMBOLS;
-    case 6: *count = 58; return K_EMOJIS;
-    default: *count = 50; return K_NORMAL;
+    case 1:
+        *count = 50;
+        return K_SHIFT;
+    case 2:
+        *count = 50;
+        return K_CAPS;
+    case 3:
+        *count = 55;
+        return K_ACCENTS;
+    case 4:
+        *count = 59;
+        return jp_mode ? K_JAPANESE2 : K_JAPANESE;
+    case 5:
+        *count = 58;
+        return K_SYMBOLS;
+    case 6:
+        *count = 58;
+        return K_EMOJIS;
+    default:
+        *count = 50;
+        return K_NORMAL;
     }
 }
 
-static const rect_t *key_rect(int i) { return kb_mode < 3 ? &normal_keys[i] : &other_keys[i]; }
+static const rect_t *key_rect(int i)
+{
+    return kb_mode < 3 ? &normal_keys[i] : &other_keys[i];
+}
 
 static int key_at(float x, float y)
 {
@@ -137,22 +175,25 @@ static void push_op(float x, float y, int type)
         ops = grown;
         ops_cap = cap;
     }
-    ops[nops++] = (pc_op){ x, y, type };
+    ops[nops++] = (pc_op){x, y, type};
 }
 
 static void state_ops(void)
 {
     push_op(0, 0, big_pen ? OP_BIG : OP_SMALL);
-    if (eraser) push_op(0, 0, OP_ERASER);
-    else if (pen_color >= 0) push_op(pen_color, 0, OP_COLOR);
-    else if (rainbow_pen) push_op(0, 0, OP_RAINBOW);
+    if (eraser)
+        push_op(0, 0, OP_ERASER);
+    else if (pen_color >= 0)
+        push_op(pen_color, 0, OP_COLOR);
+    else if (rainbow_pen)
+        push_op(0, 0, OP_RAINBOW);
 }
 
 /* ── Text ────────────────────────────────────────────────────────────────── */
 
 static void initial_textboxes(void)
 {
-    static const int Y[5] = { 211, 227, 243, 259, 275 };
+    static const int Y[5] = {211, 227, 243, 259, 275};
     ntb = 5;
     for (int i = 0; i < 5; i++) {
         tbs[i].x = i ? 27 : 113;
@@ -333,7 +374,7 @@ static int is_empty(void)
 int compose_send(void)
 {
     pc_ops_cleanup(ops, &nops);
-    pc_msg m = { .color = color, .lines = 1 };
+    pc_msg m = {.color = color, .lines = 1};
     snprintf(m.name, sizeof m.name, "%s", name);
     float lowest = 0;
     for (int i = 0; i < nops; i++) {
@@ -346,7 +387,7 @@ int compose_send(void)
     pc_textbox list[MAX_TB];
     for (int i = 0; i < ntb; i++) {
         if (!tbs[i].text[0]) continue;
-        list[m.ntbs++] = (pc_textbox){ tbs[i].x, tbs[i].y, tbs[i].text };
+        list[m.ntbs++] = (pc_textbox){tbs[i].x, tbs[i].y, tbs[i].text};
         if (tbs[i].y + 12 > lowest) lowest = tbs[i].y + 12;
     }
     m.tbs = list;
@@ -363,8 +404,10 @@ int compose_send(void)
     pc_msg_free(&last_sent);
     last_sent = m;
     last_sent.ops = malloc(nops * sizeof(pc_op));
-    if (last_sent.ops) memcpy(last_sent.ops, ops, nops * sizeof(pc_op));
-    else last_sent.nops = 0;
+    if (last_sent.ops)
+        memcpy(last_sent.ops, ops, nops * sizeof(pc_op));
+    else
+        last_sent.nops = 0;
     last_sent.tbs = m.ntbs ? calloc(m.ntbs, sizeof(pc_textbox)) : NULL;
     if (!last_sent.tbs) last_sent.ntbs = 0;
     for (int i = 0; i < last_sent.ntbs; i++) {
@@ -375,7 +418,10 @@ int compose_send(void)
     return COMPOSE_SENT;
 }
 
-const pc_msg *compose_last_sent(void) { return &last_sent; }
+const pc_msg *compose_last_sent(void)
+{
+    return &last_sent;
+}
 
 void compose_renew(const pc_msg *from)
 {
@@ -384,8 +430,10 @@ void compose_renew(const pc_msg *from)
         return;
     }
     sound_play(SND_RETRIEVE);
-    for (int i = 0; i < from->nops; i++) push_op(from->ops[i].x, from->ops[i].y, from->ops[i].type);
-    for (int i = 0; i < from->ntbs; i++) add_textbox(from->tbs[i].x, from->tbs[i].y, from->tbs[i].text);
+    for (int i = 0; i < from->nops; i++)
+        push_op(from->ops[i].x, from->ops[i].y, from->ops[i].type);
+    for (int i = 0; i < from->ntbs; i++)
+        add_textbox(from->tbs[i].x, from->tbs[i].y, from->tbs[i].text);
     selected = 0;
     push_op(0, 0, big_pen ? OP_BIG : OP_SMALL);
     push_op(0, 0, eraser ? OP_ERASER : rainbow_pen ? OP_RAINBOW : OP_PEN);
@@ -410,9 +458,12 @@ const char *keyboard_label(int mode, int key)
 void compose_next_keyboard(void)
 {
     sound_play(SND_SCROLL);
-    if (kb_mode < 3) kb_mode = 3;
-    else if (kb_mode == 4 && jp_mode == 0) jp_mode = 1;
-    else kb_mode = (kb_mode + 1) % 7;
+    if (kb_mode < 3)
+        kb_mode = 3;
+    else if (kb_mode == 4 && jp_mode == 0)
+        jp_mode = 1;
+    else
+        kb_mode = (kb_mode + 1) % 7;
 }
 
 static void set_pen_size(int big)
@@ -444,7 +495,10 @@ static void eraser_mode(void)
     push_op(0, 0, OP_ERASER);
 }
 
-void compose_toggle_pen_size(void) { set_pen_size(!big_pen); }
+void compose_toggle_pen_size(void)
+{
+    set_pen_size(!big_pen);
+}
 
 /* A tablet pen turned over: the eraser while it is, then the pen from before */
 void compose_pen_eraser(int on)
@@ -468,23 +522,35 @@ void compose_pen_eraser(int on)
 
 void compose_toggle_pen_mode(void)
 {
-    if (eraser || pen_color >= 0 || !rainbow_pen) pen_mode();
-    else eraser_mode();
+    if (eraser || pen_color >= 0 || !rainbow_pen)
+        pen_mode();
+    else
+        eraser_mode();
 }
 
 static int tool(int t)
 {
     switch (t) {
-    case T_SEND: return compose_send();
-    case T_RENEW: return COMPOSE_RENEW;
+    case T_SEND:
+        return compose_send();
+    case T_RENEW:
+        return COMPOSE_RENEW;
     case T_CLEAR:
         sound_play(is_empty() ? SND_ERROR : SND_CLEAR);
         compose_clear();
         break;
-    case T_BIG: set_pen_size(1); break;
-    case T_SMALL: set_pen_size(0); break;
-    case T_PEN: pen_mode(); break;
-    case T_ERASER: eraser_mode(); break;
+    case T_BIG:
+        set_pen_size(1);
+        break;
+    case T_SMALL:
+        set_pen_size(0);
+        break;
+    case T_PEN:
+        pen_mode();
+        break;
+    case T_ERASER:
+        eraser_mode();
+        break;
     case T_UP:
         sound_play(SND_SCROLL);
         return COMPOSE_SCROLL_UP;
@@ -493,7 +559,8 @@ static int tool(int t)
         if (scroll_down_timer > 0) return COMPOSE_SCROLL_END;
         scroll_down_timer = 12;
         return COMPOSE_SCROLL_DOWN;
-    case T_EXIT: return COMPOSE_EXIT;
+    case T_EXIT:
+        return COMPOSE_EXIT;
     default:
         sound_play(SND_SCROLL);
         kb_mode = t == T_KB0 ? 0 : t == T_KB3 ? 3 : t == T_KB4 ? 4 : t == T_KB5 ? 5 : 6;
@@ -509,17 +576,23 @@ static int in_draw_area(float x, float y)
 
 /* ── The pen's colour: hold the pen icon for the 16 DS colours ──────────── */
 
-#define PICK_HOLD 30 /* frames the pen icon is held before the palette opens */
-#define PICK_COLS 8
-#define PICK_X 27
-#define PICK_Y 229
-#define PICK_W 24
-#define PICK_H 22
+#define PICK_HOLD   30 /* frames the pen icon is held before the palette opens */
+#define PICK_COLS   8
+#define PICK_X      27
+#define PICK_Y      229
+#define PICK_W      24
+#define PICK_H      22
 #define PICK_STEP_X 28
 #define PICK_STEP_Y 28
 
-static int picker_swatch_x(int i) { return PICK_X + (i % PICK_COLS) * PICK_STEP_X; }
-static int picker_swatch_y(int i) { return PICK_Y + (i / PICK_COLS) * PICK_STEP_Y; }
+static int picker_swatch_x(int i)
+{
+    return PICK_X + (i % PICK_COLS) * PICK_STEP_X;
+}
+static int picker_swatch_y(int i)
+{
+    return PICK_Y + (i / PICK_COLS) * PICK_STEP_Y;
+}
 
 static int swatch_at(float x, float y)
 {
@@ -575,8 +648,10 @@ static void picker_draw(void)
     int cur = eraser ? -1 : pen_color >= 0 ? pen_color : rainbow_pen ? -1 : 1;
     int show = picker_hover >= 0 ? picker_hover : cur;
     char title[48];
-    if (show >= 0) snprintf(title, sizeof title, "Pen colour: %d %s", show, PEN_NAMES[show]);
-    else snprintf(title, sizeof title, "Pen colour");
+    if (show >= 0)
+        snprintf(title, sizeof title, "Pen colour: %d %s", show, PEN_NAMES[show]);
+    else
+        snprintf(title, sizeof title, "Pen colour");
     ds_text(29, 213, 0x000000, title);
     for (int i = 0; i < 16; i++) {
         int sx = picker_swatch_x(i), sy = picker_swatch_y(i);
@@ -696,7 +771,7 @@ void compose_draw(int alpha)
 {
     u32 tint = dk(color);
     stage_blit(img[IMG_DRAWUI], 0, 192, 0xFFFFFF, alpha);
-    static const int OVERLAY[7] = { -1, IMG_SHIFT, IMG_CAPS, IMG_ACCENTS, IMG_JAPANESE, IMG_SYMBOLS, IMG_EMOJIS };
+    static const int OVERLAY[7] = {-1, IMG_SHIFT, IMG_CAPS, IMG_ACCENTS, IMG_JAPANESE, IMG_SYMBOLS, IMG_EMOJIS};
     int overlay = kb_mode == 4 && jp_mode ? IMG_JAPANESE2 : OVERLAY[kb_mode];
     if (overlay >= 0) stage_blit(img[overlay], 0, 192, 0xFFFFFF, alpha);
 
@@ -712,7 +787,8 @@ void compose_draw(int alpha)
     if (alpha < 255) return;
 
     box_name(21, 207, tint, name);
-    for (int i = 0; i < ntb; i++) ds_text((int)tbs[i].x, (int)tbs[i].y, 0x000000, tbs[i].text);
+    for (int i = 0; i < ntb; i++)
+        ds_text((int)tbs[i].x, (int)tbs[i].y, 0x000000, tbs[i].text);
     if (selected < ntb && (frame / 30) % 2 == 0) {
         tb_t *t = &tbs[selected];
         gfx_fill((int)t->x + ds_width(t->text), (int)t->y + 1, 1, 10, tint);
@@ -723,8 +799,10 @@ void compose_draw(int alpha)
     gfx_fill_alpha(2, eraser ? 244 : 230, 14, 13, mode_tint, 128);
     gfx_fill_alpha(2, 299 + 17 * (kb_mode > 2 ? kb_mode - 2 : 0), 14, 14, tint, 128);
 
-    if (hit == HIT_TOOL) highlight(&TOOLS[hit_index], tint, 102);
-    else if (hit == HIT_KEY && !dragging) highlight(key_rect(hit_index), tint, 102);
+    if (hit == HIT_TOOL)
+        highlight(&TOOLS[hit_index], tint, 102);
+    else if (hit == HIT_KEY && !dragging)
+        highlight(key_rect(hit_index), tint, 102);
     if (dragging) ds_text((int)drag_x - 10, (int)drag_y - 10, 0x000000, drag_text);
     if (picker) picker_draw();
 }

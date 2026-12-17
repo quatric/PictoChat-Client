@@ -21,7 +21,7 @@ static int clip_x0, clip_y0, clip_x1, clip_y1;
  * with linear filtering, as on the Wii: sharp pixels without the uneven widths
  * of plain nearest scaling. */
 static u32 *screens[2];
-static int screen_dirty[2] = { 1, 1 };
+static int screen_dirty[2] = {1, 1};
 static C3D_RenderTarget *targets[2];
 static C3D_Tex canvas_tex[2], stage_tex[2];
 static Tex3DS_SubTexture canvas_sub[2], stage_sub;
@@ -44,11 +44,11 @@ void gfx_init(void)
         screens[i] = calloc(w * SCREEN_H, 4);
         C3D_TexInit(&canvas_tex[i], 512, 256, GPU_RGB565);
         C3D_TexSetFilter(&canvas_tex[i], GPU_NEAREST, GPU_NEAREST);
-        canvas_sub[i] = (Tex3DS_SubTexture){ w, SCREEN_H, 0.0f, 1.0f, w / 512.0f, 1.0f - SCREEN_H / 256.0f };
+        canvas_sub[i] = (Tex3DS_SubTexture){w, SCREEN_H, 0.0f, 1.0f, w / 512.0f, 1.0f - SCREEN_H / 256.0f};
         C3D_TexInit(&stage_tex[i], STAGE_TEX, STAGE_TEX, GPU_RGB565);
         C3D_TexSetFilter(&stage_tex[i], GPU_LINEAR, GPU_LINEAR);
     }
-    stage_sub = (Tex3DS_SubTexture){ STAGE_TEX, 384, 0.0f, 1.0f, 1.0f, 1.0f - 384.0f / STAGE_TEX };
+    stage_sub = (Tex3DS_SubTexture){STAGE_TEX, 384, 0.0f, 1.0f, 1.0f, 1.0f - 384.0f / STAGE_TEX};
     gfx_target(SCREEN_TOP);
 }
 
@@ -73,7 +73,10 @@ void gfx_target(int screen)
     clip_y1 = SH;
 }
 
-void gfx_canvas_changed(int screen) { screen_dirty[screen] = 1; }
+void gfx_canvas_changed(int screen)
+{
+    screen_dirty[screen] = 1;
+}
 
 void gfx_stage(const u32 *px, int invert)
 {
@@ -81,7 +84,10 @@ void gfx_stage(const u32 *px, int invert)
     stage_invert = invert;
 }
 
-static inline u16 rgb565(u32 c) { return ((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F); }
+static inline u16 rgb565(u32 c)
+{
+    return ((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F);
+}
 
 /* Texel (x, y) of a tiled texture (y from the top, which is where the
  * subtextures' top = 1.0 points): 8x8 tiles, Morton order inside. */
@@ -101,7 +107,8 @@ static void upload_canvas(int screen)
     u16 *dst = canvas_tex[screen].data;
     const u32 *src = screens[screen];
     for (int y = 0; y < SCREEN_H; y++)
-        for (int x = 0; x < w; x++) dst[tiled(x, y, 512)] = rgb565(src[y * w + x]);
+        for (int x = 0; x < w; x++)
+            dst[tiled(x, y, 512)] = rgb565(src[y * w + x]);
     C3D_TexFlush(&canvas_tex[screen]);
 }
 
@@ -115,7 +122,8 @@ static int upload_stage(int half)
 {
     static u32 col[STAGE_W]; /* where each stage column's block starts within a tile row, in u64s */
     if (!col[1])
-        for (int x = 0; x < STAGE_W; x++) col[x] = ((2 * x >> 3) * 64 + morton(2 * x & 7, 0)) >> 2;
+        for (int x = 0; x < STAGE_W; x++)
+            col[x] = ((2 * x >> 3) * 64 + morton(2 * x & 7, 0)) >> 2;
     if (!stage_prev && !(stage_prev = malloc(STAGE_W * 384 * 4))) return 0;
     int all = stage_invert != stage_shown_invert, changed = 0;
     u64 *dst = stage_tex[half].data;
@@ -150,7 +158,8 @@ void gfx_present(void)
     int layout = (stage_src != NULL) | w << 1;
     int changed = screen_dirty[0] || screen_dirty[1] || layout != last_layout;
     if (!changed && stage_src)
-        for (int i = 0; i < 384 && !changed; i++) changed = memcmp(stage_src + i * STAGE_W, stage_prev + i * STAGE_W, STAGE_W * 4) != 0;
+        for (int i = 0; i < 384 && !changed; i++)
+            changed = memcmp(stage_src + i * STAGE_W, stage_prev + i * STAGE_W, STAGE_W * 4) != 0;
     if (!changed && stage_invert == stage_shown_invert) {
         gspWaitForVBlank();
         return;
@@ -173,11 +182,10 @@ void gfx_present(void)
     for (int i = 0; i < 2; i++) {
         C2D_TargetClear(targets[i], C2D_Color32(0, 0, 0, 255));
         C2D_SceneBegin(targets[i]);
-        C2D_DrawImageAt((C2D_Image){ &canvas_tex[i], &canvas_sub[i] }, 0, 0, 0, NULL, 1, 1);
+        C2D_DrawImageAt((C2D_Image){&canvas_tex[i], &canvas_sub[i]}, 0, 0, 0, NULL, 1, 1);
         if (stage_src) {
             stage_rect(i, &x, &y, &w, &h);
-            C2D_DrawImageAt((C2D_Image){ &stage_tex[i], &stage_sub }, x, y, 0.5f, NULL, w / (float)STAGE_TEX,
-                            h / 384.0f);
+            C2D_DrawImageAt((C2D_Image){&stage_tex[i], &stage_sub}, x, y, 0.5f, NULL, w / (float)STAGE_TEX, h / 384.0f);
         }
     }
     C3D_FrameEnd(0);
@@ -245,7 +253,8 @@ void gfx_fill(int x, int y, int w, int h, u32 color)
     int x1 = x + w > clip_x1 ? clip_x1 : x + w, y1 = y + h > clip_y1 ? clip_y1 : y + h;
     for (int j = y0; j < y1; j++) {
         u32 *p = &canvas[j * SW + x0];
-        for (int i = x0; i < x1; i++) *p++ = color;
+        for (int i = x0; i < x1; i++)
+            *p++ = color;
     }
 }
 
@@ -255,7 +264,8 @@ void gfx_fill_alpha(int x, int y, int w, int h, u32 color, int alpha)
     int x1 = x + w > clip_x1 ? clip_x1 : x + w, y1 = y + h > clip_y1 ? clip_y1 : y + h;
     for (int j = y0; j < y1; j++) {
         u32 *p = &canvas[j * SW + x0];
-        for (int i = x0; i < x1; i++, p++) *p = gfx_mix(*p, color, alpha);
+        for (int i = x0; i < x1; i++, p++)
+            *p = gfx_mix(*p, color, alpha);
     }
 }
 
@@ -300,14 +310,17 @@ void gfx_frame(int x, int y, int w, int h, int r, u32 fill, u32 border, int t)
 
 void gfx_grid(int x, int y, int w, int h, int step, u32 line)
 {
-    for (int j = 0; j < h; j += step) gfx_fill(x, y + j, w, 1, line);
-    for (int i = 0; i < w; i += step) gfx_fill(x + i, y, 1, h, line);
+    for (int j = 0; j < h; j += step)
+        gfx_fill(x, y + j, w, 1, line);
+    for (int i = 0; i < w; i += step)
+        gfx_fill(x + i, y, 1, h, line);
 }
 
 void gfx_circle(int cx, int cy, int r, u32 color)
 {
     for (int j = -r - 1; j <= r; j++)
-        for (int i = -r - 1; i <= r; i++) plot(cx + i, cy + j, color, coverage(i + 0.5f, j + 0.5f, r));
+        for (int i = -r - 1; i <= r; i++)
+            plot(cx + i, cy + j, color, coverage(i + 0.5f, j + 0.5f, r));
 }
 
 void gfx_ring(int cx, int cy, int r, int t, u32 color)
@@ -379,7 +392,10 @@ void gfx_blit_alpha(const image_t *img, int x, int y, int alpha)
     }
 }
 
-void gfx_blit(const image_t *img, int x, int y) { gfx_blit_alpha(img, x, y, 255); }
+void gfx_blit(const image_t *img, int x, int y)
+{
+    gfx_blit_alpha(img, x, y, 255);
+}
 
 void gfx_stretch(const image_t *img, int x, int y, int w, int h)
 {

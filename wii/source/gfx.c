@@ -61,7 +61,7 @@ void gfx_init(void)
     fifo = memalign(32, FIFO_SIZE);
     memset(fifo, 0, FIFO_SIZE);
     GX_Init(fifo, FIFO_SIZE);
-    GX_SetCopyClear((GXColor){ 0, 0, 0, 255 }, GX_MAX_Z24);
+    GX_SetCopyClear((GXColor){0, 0, 0, 255}, GX_MAX_Z24);
     GX_SetViewport(0, 0, rmode->fbWidth, rmode->efbHeight, 0, 1);
     f32 yscale = GX_GetYScaleFactor(rmode->efbHeight, rmode->xfbHeight);
     u32 xfb_height = GX_SetDispCopyYScale(yscale);
@@ -107,18 +107,25 @@ void gfx_shutdown(void)
     VIDEO_WaitVSync();
 }
 
-int gfx_widescreen(void) { return wide; }
+int gfx_widescreen(void)
+{
+    return wide;
+}
 
 /* ── Cursor ──────────────────────────────────────────────────────────────── */
-/* The Wii pointer hand (Player 1) from PrimmR's Wii Pointer Cursors, https://primmr.dev/projects/wii-pointer-cursors/ */
+/* The Wii pointer hand (Player 1) from PrimmR's Wii Pointer Cursors, https://primmr.dev/projects/wii-pointer-cursors/
+ */
 #define CURSOR_HOT_X 10
 #define CURSOR_HOT_Y 1
-#define UNDER_MAX 64
+#define UNDER_MAX    64
 static image_t *pointer_img;
 static int pointer_tried;
 
 
-static inline u16 rgb565(u32 c) { return ((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F); }
+static inline u16 rgb565(u32 c)
+{
+    return ((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F);
+}
 
 /* 0xRRGGBB pixels -> GX RGB565 texture (4x4 tiles) */
 static void to_rgb565(const u32 *src, int w, int h, u16 *dst)
@@ -172,7 +179,8 @@ static void draw_texture(void *data, int w, int h, u8 format, int linear, float 
 {
     GXTexObj tex;
     GX_InitTexObj(&tex, data, w, h, format, GX_CLAMP, GX_CLAMP, GX_FALSE);
-    GX_InitTexObjLOD(&tex, linear ? GX_LINEAR : GX_NEAR, linear ? GX_LINEAR : GX_NEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
+    GX_InitTexObjLOD(&tex, linear ? GX_LINEAR : GX_NEAR, linear ? GX_LINEAR : GX_NEAR, 0, 0, 0, GX_FALSE, GX_FALSE,
+                     GX_ANISO_1);
     GX_LoadTexObj(&tex, GX_TEXMAP0);
     quad(x, y, dw, dh);
 }
@@ -211,7 +219,10 @@ static void pointer_texture(void)
     DCFlushRange(pointer_tex, pointer_tw * pointer_th * 4);
 }
 
-void gfx_canvas_changed(void) { canvas_dirty = 1; }
+void gfx_canvas_changed(void)
+{
+    canvas_dirty = 1;
+}
 
 void gfx_layer(const u32 *px, int w, int h, float x, float y, float dw, float dh, int invert)
 {
@@ -243,7 +254,8 @@ void gfx_present(int cursor, int cx, int cy)
     }
     GX_InvalidateTexAll();
     draw_texture(canvas_tex, SW, SH, GX_TF_RGB565, 1, 0, 0, SW, SH);
-    if (layer_on) draw_texture(layer_tex, layer_w * 2, layer_h * 2, GX_TF_RGB565, 1, layer_x, layer_y, layer_dw, layer_dh);
+    if (layer_on)
+        draw_texture(layer_tex, layer_w * 2, layer_h * 2, GX_TF_RGB565, 1, layer_x, layer_y, layer_dw, layer_dh);
     if (cursor) {
         pointer_texture();
         if (pointer_tex)
@@ -352,7 +364,8 @@ void gfx_fill(int x, int y, int w, int h, u32 color)
     int x1 = x + w > clip_x1 ? clip_x1 : x + w, y1 = y + h > clip_y1 ? clip_y1 : y + h;
     for (int j = y0; j < y1; j++) {
         u32 *p = &canvas[j * SW + x0];
-        for (int i = x0; i < x1; i++) *p++ = color;
+        for (int i = x0; i < x1; i++)
+            *p++ = color;
     }
 }
 
@@ -362,7 +375,8 @@ void gfx_fill_alpha(int x, int y, int w, int h, u32 color, int alpha)
     int x1 = x + w > clip_x1 ? clip_x1 : x + w, y1 = y + h > clip_y1 ? clip_y1 : y + h;
     for (int j = y0; j < y1; j++) {
         u32 *p = &canvas[j * SW + x0];
-        for (int i = x0; i < x1; i++, p++) *p = gfx_mix(*p, color, alpha);
+        for (int i = x0; i < x1; i++, p++)
+            *p = gfx_mix(*p, color, alpha);
     }
 }
 
@@ -407,14 +421,17 @@ void gfx_frame(int x, int y, int w, int h, int r, u32 fill, u32 border, int t)
 
 void gfx_grid(int x, int y, int w, int h, int step, u32 line)
 {
-    for (int j = 0; j < h; j += step) gfx_fill(x, y + j, w, 1, line);
-    for (int i = 0; i < w; i += step) gfx_fill(x + i, y, 1, h, line);
+    for (int j = 0; j < h; j += step)
+        gfx_fill(x, y + j, w, 1, line);
+    for (int i = 0; i < w; i += step)
+        gfx_fill(x + i, y, 1, h, line);
 }
 
 void gfx_circle(int cx, int cy, int r, u32 color)
 {
     for (int j = -r - 1; j <= r; j++)
-        for (int i = -r - 1; i <= r; i++) plot(cx + i, cy + j, color, coverage(i + 0.5f, j + 0.5f, r));
+        for (int i = -r - 1; i <= r; i++)
+            plot(cx + i, cy + j, color, coverage(i + 0.5f, j + 0.5f, r));
 }
 
 void gfx_ring(int cx, int cy, int r, int t, u32 color)
@@ -482,7 +499,10 @@ void gfx_blit_alpha(const image_t *img, int x, int y, int alpha)
     }
 }
 
-void gfx_blit(const image_t *img, int x, int y) { gfx_blit_alpha(img, x, y, 255); }
+void gfx_blit(const image_t *img, int x, int y)
+{
+    gfx_blit_alpha(img, x, y, 255);
+}
 
 void gfx_stretch(const image_t *img, int x, int y, int w, int h)
 {

@@ -58,11 +58,15 @@ static u32 stick_dirs(float x, float y)
     const float threshold = 0.5f;
     u32 out = 0;
     if (fabsf(x) > fabsf(y)) {
-        if (x > threshold) out |= BTN_RIGHT;
-        else if (x < -threshold) out |= BTN_LEFT;
+        if (x > threshold)
+            out |= BTN_RIGHT;
+        else if (x < -threshold)
+            out |= BTN_LEFT;
     } else {
-        if (y > threshold) out |= BTN_UP;
-        else if (y < -threshold) out |= BTN_DOWN;
+        if (y > threshold)
+            out |= BTN_UP;
+        else if (y < -threshold)
+            out |= BTN_DOWN;
     }
     return out;
 }
@@ -80,17 +84,24 @@ int input_key(key_event *ev)
     return 1;
 }
 
-int input_keyboard_connected(void) { return INPUT_KeyboardConnected(); }
+int input_keyboard_connected(void)
+{
+    return INPUT_KeyboardConnected();
+}
 
 #ifdef AUTOTEST
 void autotest_push_key(u8 code, char ch)
 {
-    (void)code; (void)ch;
+    (void)code;
+    (void)ch;
 }
 void autotest_apply(input_t *in);
 #endif
 
-int input_quit_requested(void) { return quit_requested; }
+int input_quit_requested(void)
+{
+    return quit_requested;
+}
 
 /* ── Setup and polling ───────────────────────────────────────────────────── */
 
@@ -110,7 +121,10 @@ void input_set_canvas(int width, int height)
     INPUT_SetScreenSize(width, height);
 }
 
-void input_set_gamepad_turn(int degrees) { pad_turn = degrees; }
+void input_set_gamepad_turn(int degrees)
+{
+    pad_turn = degrees;
+}
 
 void input_shutdown(void)
 {
@@ -180,8 +194,10 @@ void input_poll(input_t *in)
     /* Directions: a new press fires at once, then repeats while held. */
     u32 dirs = held & BTN_DIRS;
     u32 fresh = (dirs & ~prev_dirs) | (down & BTN_DIRS);
-    if (dirs && dirs == prev_dirs) dir_frames++;
-    else dir_frames = 0;
+    if (dirs && dirs == prev_dirs)
+        dir_frames++;
+    else
+        dir_frames = 0;
     if (dir_frames >= REPEAT_DELAY && (dir_frames - REPEAT_DELAY) % REPEAT_RATE == 0) fresh |= dirs;
     prev_dirs = dirs;
 

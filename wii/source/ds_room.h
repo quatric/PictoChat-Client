@@ -14,5 +14,5 @@ int ds_room_active(void);
 /* 1 once WD has run in this boot: the Internet won't come back */
 int ds_room_used(void);
 
-int ds_room_poll(chat_event *ev);   /* like chat_poll */
+int ds_room_poll(chat_event *ev); /* like chat_poll */
 void ds_room_send(const pc_msg *msg);

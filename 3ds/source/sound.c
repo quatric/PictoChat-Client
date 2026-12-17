@@ -23,7 +23,10 @@ void sound_init(void)
     ready = 1;
 }
 
-void sound_volume(int v) { volume = v < 0 ? 0 : v > 255 ? 255 : v; }
+void sound_volume(int v)
+{
+    volume = v < 0 ? 0 : v > 255 ? 255 : v;
+}
 
 void sound_play(int id)
 {
@@ -32,7 +35,7 @@ void sound_play(int id)
     const short *pcm = assets_sound(id, &bytes);
     if (!pcm || !bytes) return;
     ndspChnWaveBufClear(id);
-    float mix[12] = { 0 };
+    float mix[12] = {0};
     mix[0] = mix[1] = volume / 255.0f;
     ndspChnSetMix(id, mix);
     memset(&waves[id], 0, sizeof waves[id]);
@@ -44,7 +47,8 @@ void sound_play(int id)
 void sound_shutdown(void)
 {
     if (!ready) return;
-    for (int i = 0; i < SND_COUNT; i++) ndspChnWaveBufClear(i);
+    for (int i = 0; i < SND_COUNT; i++)
+        ndspChnWaveBufClear(i);
     ndspExit();
     ready = 0;
 }

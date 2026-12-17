@@ -5,15 +5,15 @@
 /* The top screen: the scrolling list of messages and join/leave notices. */
 
 void log_reset(void);
-void log_add_message(const pc_msg *msg);  /* copies msg */
+void log_add_message(const pc_msg *msg); /* copies msg */
 /* The same for a message from pict.chat while a DS Room is bridged in: it
  * keeps pict.chat's wide name tab, the rest get the DS-sized one */
 void log_add_web_message(const pc_msg *msg);
 void log_add_banner(int image, const char *name, int text_x);
 void log_add_image(int image);
-void log_update(void);                     /* animate scrolling, once per frame */
+void log_update(void); /* animate scrolling, once per frame */
 void log_draw(void);
-void log_scroll(int delta);                /* -1 older, +1 newer */
+void log_scroll(int delta); /* -1 older, +1 newer */
 void log_scroll_end(void);
 /* The message the view is resting on (for Renew), or NULL */
 const pc_msg *log_current(void);

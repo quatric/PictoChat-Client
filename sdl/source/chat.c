@@ -24,7 +24,10 @@ void chat_disconnect(void)
     opened = 0;
 }
 
-int chat_connected(void) { return ws_state() == WS_OPEN; }
+int chat_connected(void)
+{
+    return ws_state() == WS_OPEN;
+}
 
 static void send_json(cJSON *obj)
 {
@@ -106,7 +109,8 @@ void chat_send(const pc_msg *m)
 
 void pc_msg_free(pc_msg *m)
 {
-    for (int i = 0; i < m->ntbs; i++) free(m->tbs[i].text);
+    for (int i = 0; i < m->ntbs; i++)
+        free(m->tbs[i].text);
     free(m->tbs);
     free(m->ops);
     free(m->pixels);
@@ -120,7 +124,8 @@ int pc_msg_valid(const pc_msg *m)
     for (int i = 0; i < m->ntbs; i++)
         for (const char *c = m->tbs[i].text; c && *c; c++)
             if (!isspace((unsigned char)*c)) text = 1;
-    if (m->nops == 2 && (m->ops[1].type == OP_ERASER || m->ops[1].type == OP_RAINBOW || m->ops[1].type == OP_COLOR)) return text;
+    if (m->nops == 2 && (m->ops[1].type == OP_ERASER || m->ops[1].type == OP_RAINBOW || m->ops[1].type == OP_COLOR))
+        return text;
     if (m->nops > 1) return 1;
     return text;
 }
@@ -141,8 +146,10 @@ void pc_ops_cleanup(pc_op *ops, int *count)
              ops[i + 1].type == OP_COLOR))
             continue;
         /* a colour is the same ink only when its number is too */
-        if (t == OP_COLOR ? prev_ink == OP_COLOR && (int)ops[i].x == prev_col : t == prev_ink || t == prev_size) continue;
-        if (size) prev_size = t;
+        if (t == OP_COLOR ? prev_ink == OP_COLOR && (int)ops[i].x == prev_col : t == prev_ink || t == prev_size)
+            continue;
+        if (size)
+            prev_size = t;
         else if (ink) {
             prev_ink = t;
             if (t == OP_COLOR) prev_col = (int)ops[i].x;
@@ -178,7 +185,8 @@ static void read_message(cJSON *m, pc_msg *out)
     out->ops = n ? malloc(n * sizeof(pc_op)) : NULL;
     cJSON *it;
     int i = 0;
-    cJSON_ArrayForEach(it, drawing) {
+    cJSON_ArrayForEach(it, drawing)
+    {
         if (i >= n || !out->ops) break;
         if (!cJSON_IsObject(it)) continue;
         out->ops[i].x = num(it, "x", 22);
@@ -193,7 +201,8 @@ static void read_message(cJSON *m, pc_msg *out)
     if (n > 256) n = 256;
     out->tbs = n ? calloc(n, sizeof(pc_textbox)) : NULL;
     i = 0;
-    cJSON_ArrayForEach(it, tbs) {
+    cJSON_ArrayForEach(it, tbs)
+    {
         if (i >= n || !out->tbs) break;
         cJSON *text = cJSON_GetObjectItemCaseSensitive(it, "text");
         if (!cJSON_IsObject(it)) continue;

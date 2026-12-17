@@ -8,10 +8,10 @@
  * circle from violet through red, yellow and green to blue. */
 #define RAINBOW_FIRST 3
 #define RAINBOW_STEP  28
-#define RAINBOW_ZERO  6   /* the value that is red (hue 0) */
+#define RAINBOW_ZERO  6 /* the value that is red (hue 0) */
 
 /* The DS rows sit one pixel under the box's top edge: stage row 208 */
-#define DS_TOP 208
+#define DS_TOP        208
 
 u32 dsmsg_color(int v)
 {
@@ -86,6 +86,7 @@ int dsmsg_render(const pc_msg *m, u8 *pixels)
     gfx_noclip();
     stage_set_dark(dark);
 
-    for (int i = 0; i < DSMSG_W * rows; i++) pixels[i] = quantize(buf[i]);
+    for (int i = 0; i < DSMSG_W * rows; i++)
+        pixels[i] = quantize(buf[i]);
     return rows;
 }

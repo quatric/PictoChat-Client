@@ -16,11 +16,14 @@ static int pointing, px, py;
 static u32 held_mask;
 int autotest_quit;
 
-typedef struct { const char *name; u32 bit; } btn_t;
+typedef struct {
+    const char *name;
+    u32 bit;
+} btn_t;
 static const btn_t BTNS[] = {
-    { "A", BTN_A }, { "B", BTN_B }, { "UP", BTN_UP }, { "DOWN", BTN_DOWN }, { "LEFT", BTN_LEFT },
-    { "RIGHT", BTN_RIGHT }, { "PLUS", BTN_PLUS }, { "MINUS", BTN_MINUS }, { "1", BTN_1 }, { "2", BTN_2 },
-    { "HOME", BTN_HOME },
+    {"A", BTN_A},       {"B", BTN_B},         {"UP", BTN_UP},     {"DOWN", BTN_DOWN},
+    {"LEFT", BTN_LEFT}, {"RIGHT", BTN_RIGHT}, {"PLUS", BTN_PLUS}, {"MINUS", BTN_MINUS},
+    {"1", BTN_1},       {"2", BTN_2},         {"HOME", BTN_HOME},
 };
 
 void autotest_push_key(u8 code, char ch);
@@ -33,10 +36,22 @@ static void save_shot(const char *name, const u32 *px, int SW, int SH)
     FILE *f = fopen(path, "wb");
     if (!f) return;
     int row = (SW * 3 + 3) & ~3, size = 54 + row * SH;
-    unsigned char h[54] = { 'B', 'M' };
-#define LE32(o, v) do { h[o] = (v) & 255; h[o + 1] = ((v) >> 8) & 255; h[o + 2] = ((v) >> 16) & 255; h[o + 3] = ((v) >> 24) & 255; } while (0)
-    LE32(2, size); LE32(10, 54); LE32(14, 40); LE32(18, SW); LE32(22, SH);
-    h[26] = 1; h[28] = 24; LE32(34, row * SH);
+    unsigned char h[54] = {'B', 'M'};
+#define LE32(o, v)                                                                                                     \
+    do {                                                                                                               \
+        h[o] = (v) & 255;                                                                                              \
+        h[o + 1] = ((v) >> 8) & 255;                                                                                   \
+        h[o + 2] = ((v) >> 16) & 255;                                                                                  \
+        h[o + 3] = ((v) >> 24) & 255;                                                                                  \
+    } while (0)
+    LE32(2, size);
+    LE32(10, 54);
+    LE32(14, 40);
+    LE32(18, SW);
+    LE32(22, SH);
+    h[26] = 1;
+    h[28] = 24;
+    LE32(34, row * SH);
     fwrite(h, 1, 54, f);
     unsigned char *line = calloc(row, 1);
     for (int y = SH - 1; y >= 0; y--) {
@@ -55,7 +70,10 @@ static void save_shot(const char *name, const u32 *px, int SW, int SH)
 static int pending_shot;
 static char shot_name[64];
 
-int autotest_shot_pending(void) { return pending_shot; }
+int autotest_shot_pending(void)
+{
+    return pending_shot;
+}
 
 /* called with the frame as it went to the TV */
 void autotest_save(const u32 *px, int w, int h)
@@ -95,13 +113,17 @@ void autotest_apply(input_t *in)
             int hold = line[0] == 'h';
             for (unsigned i = 0; i < sizeof BTNS / sizeof *BTNS; i++)
                 if (!strcmp(line + (hold ? 5 : 8), BTNS[i].name)) {
-                    if (hold) { held_mask |= BTNS[i].bit; in->down |= BTNS[i].bit; }
-                    else held_mask &= ~BTNS[i].bit;
+                    if (hold) {
+                        held_mask |= BTNS[i].bit;
+                        in->down |= BTNS[i].bit;
+                    } else
+                        held_mask &= ~BTNS[i].bit;
                 }
             wait_frames = 2;
             break;
         } else if (!strncmp(line, "type ", 5)) {
-            for (const char *c = line + 5; *c; c++) autotest_push_key(0x04, *c == '~' ? '\n' : *c);
+            for (const char *c = line + 5; *c; c++)
+                autotest_push_key(0x04, *c == '~' ? '\n' : *c);
         } else if (!strncmp(line, "key ", 4)) {
             autotest_push_key((u8)strtol(line + 4, NULL, 16), 0);
         } else if (!strncmp(line, "point ", 6)) {

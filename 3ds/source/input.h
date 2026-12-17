@@ -18,10 +18,10 @@
 #define BTN_DIRS   (BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT)
 
 typedef struct {
-    u32 down;     /* pressed this frame (directions include auto-repeat) */
+    u32 down; /* pressed this frame (directions include auto-repeat) */
     u32 held;
-    int touch;    /* the stylus is on the touch screen */
-    int tx, ty;   /* where, in touch screen pixels (320x240) */
+    int touch;  /* the stylus is on the touch screen */
+    int tx, ty; /* where, in touch screen pixels (320x240) */
 } input_t;
 
 void input_poll(input_t *in);

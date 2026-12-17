@@ -34,14 +34,14 @@ static const u32 SWATCHES[16] = {
     0x61829a, 0xba4900, 0xfb0018, 0xfb8afb, 0xfb9200, 0xf3e300, 0xaafb00, 0x00fb00,
     0x00a238, 0x49db8a, 0x30baf3, 0x0059f3, 0x000092, 0x8a00d3, 0xd300eb, 0xfb0092,
 };
-static const char *const ROOM_IDS[5] = { "room_a", "room_b", "room_c", "room_d", "room_e" };
+static const char *const ROOM_IDS[5] = {"room_a", "room_b", "room_c", "room_d", "room_e"};
 
 typedef enum { SCR_LOADING, SCR_SETUP, SCR_NAME, SCR_PAIR, SCR_CONNECTING, SCR_LOBBY, SCR_ROOM, SCR_CLOSED } screen_t;
 
 static screen_t screen = SCR_LOADING;
 static int frame;
 static int quit;
-static char status[192];        /* a message on the setup screen */
+static char status[192]; /* a message on the setup screen */
 static char net_ip[16];
 static int net_ok = -1;
 
@@ -55,10 +55,10 @@ static int room_shift, room_shift_target; /* lobby list scroll, 0 or 32 */
 static int room_index = -1;               /* 0..4 while in a room */
 static int left_room = -1;
 static int private_room;
-static int fade;                          /* 0..255 */
+static int fade; /* 0..255 */
 static int closed_y;
 static screen_t closed_from;
-static int join_wait;                     /* frames since asking to join */
+static int join_wait; /* frames since asking to join */
 
 /* name entry */
 static char name_edit[16];
@@ -73,7 +73,10 @@ static float touch_x, touch_y;
 static void toggle_scale(void);
 void ui_spinner_text(int x, int y, int w, int f, const char *text);
 
-static int valid_name_char(int c) { return isalnum(c) || c == '_'; }
+static int valid_name_char(int c)
+{
+    return isalnum(c) || c == '_';
+}
 
 static void sanitize_name(char *s)
 {
@@ -199,7 +202,8 @@ static void handle_events(void)
         case EV_CLOSED:
             if (screen == SCR_CONNECTING || screen == SCR_PAIR) {
                 /* pict.chat hangs up when it does not accept the captcha */
-                snprintf(status, sizeof status, "PictoChat didn't let you in. The captcha may have expired, so please try again.");
+                snprintf(status, sizeof status,
+                         "PictoChat didn't let you in. The captcha may have expired, so please try again.");
                 chat_disconnect();
                 screen = SCR_SETUP;
                 sound_play(SND_ERROR);
@@ -223,9 +227,9 @@ static void leave_room(void)
 
 #define NAME_BOX_X 20
 #define NAME_BOX_Y 222
-#define SWATCH_Y 262
-#define DARK_Y 298
-#define JOIN_Y 322
+#define SWATCH_Y   262
+#define DARK_Y     298
+#define JOIN_Y     322
 
 static void toggle_dark(void)
 {
@@ -309,8 +313,10 @@ static void name_touch(int phase, float x, float y)
     int key = keyboard_key_at(x, y);
     if (phase == TOUCH_DOWN) {
         name_pressed = key;
-        if (key >= 0) sound_play(SND_KEY_DOWN);
-        else if (in_rect(x, y, 225, 296, 31, 30)) name_pressed = 100;
+        if (key >= 0)
+            sound_play(SND_KEY_DOWN);
+        else if (in_rect(x, y, 225, 296, 31, 30))
+            name_pressed = 100;
         return;
     }
     if (phase != TOUCH_UP) return;
@@ -322,10 +328,14 @@ static void name_touch(int phase, float x, float y)
     }
     if (was < 0 || was != key) return;
     const char *label = keyboard_label(name_shift, key);
-    if (!strcmp(label, "BACKSPACE")) name_backspace();
-    else if (!strcmp(label, "ENTER")) name_finish(1);
-    else if (!strcmp(label, "SHIFT")) name_shift = name_shift == 1 ? 0 : 1;
-    else if (!strcmp(label, "CAPS")) name_shift = name_shift == 2 ? 0 : 2;
+    if (!strcmp(label, "BACKSPACE"))
+        name_backspace();
+    else if (!strcmp(label, "ENTER"))
+        name_finish(1);
+    else if (!strcmp(label, "SHIFT"))
+        name_shift = name_shift == 1 ? 0 : 1;
+    else if (!strcmp(label, "CAPS"))
+        name_shift = name_shift == 2 ? 0 : 2;
     else if (label[0] && !label[1]) {
         name_type(label[0] == '-' && name_shift == 1 ? '_' : label[0]);
         if (name_shift == 1) name_shift = 0;
@@ -362,16 +372,26 @@ static void room_touch(int phase, float x, float y)
 {
     if (fade < 255) return;
     switch (compose_touch(phase, x, y)) {
-    case COMPOSE_EXIT: leave_room(); break;
-    case COMPOSE_SCROLL_UP: log_scroll(-1); break;
-    case COMPOSE_SCROLL_DOWN: log_scroll(1); break;
-    case COMPOSE_SCROLL_END: log_scroll_end(); break;
+    case COMPOSE_EXIT:
+        leave_room();
+        break;
+    case COMPOSE_SCROLL_UP:
+        log_scroll(-1);
+        break;
+    case COMPOSE_SCROLL_DOWN:
+        log_scroll(1);
+        break;
+    case COMPOSE_SCROLL_END:
+        log_scroll_end();
+        break;
     case COMPOSE_SENT:
         chat_send(compose_last_sent());
         log_add_message(compose_last_sent());
         log_scroll_end();
         break;
-    case COMPOSE_RENEW: compose_renew(log_current()); break;
+    case COMPOSE_RENEW:
+        compose_renew(log_current());
+        break;
     }
 }
 
@@ -387,14 +407,23 @@ static void send_now(void)
 static void touch(int phase, float x, float y)
 {
     switch (screen) {
-    case SCR_SETUP: setup_touch(phase, x, y); break;
-    case SCR_NAME: name_touch(phase, x, y); break;
-    case SCR_LOBBY: lobby_touch(phase, x, y); break;
-    case SCR_ROOM: room_touch(phase, x, y); break;
+    case SCR_SETUP:
+        setup_touch(phase, x, y);
+        break;
+    case SCR_NAME:
+        name_touch(phase, x, y);
+        break;
+    case SCR_LOBBY:
+        lobby_touch(phase, x, y);
+        break;
+    case SCR_ROOM:
+        room_touch(phase, x, y);
+        break;
     case SCR_CLOSED:
         if (phase == TOUCH_UP) screen = SCR_SETUP;
         break;
-    default: break;
+    default:
+        break;
     }
 }
 
@@ -537,7 +566,8 @@ static void draw_setup(void)
     ds_text(NAME_BOX_X, NAME_BOX_Y - 14, 0x000000, "Username:");
     gfx_fill(NAME_BOX_X, NAME_BOX_Y, 216, 18, c);
     gfx_fill(NAME_BOX_X + 1, NAME_BOX_Y + 1, 214, 16, 0xFBFBFB);
-    ds_text(NAME_BOX_X + 5, NAME_BOX_Y + 3, settings.name[0] ? c : 0x9A9A9A, settings.name[0] ? settings.name : "Choose a name");
+    ds_text(NAME_BOX_X + 5, NAME_BOX_Y + 3, settings.name[0] ? c : 0x9A9A9A,
+            settings.name[0] ? settings.name : "Choose a name");
 
     ds_text(20, SWATCH_Y - 14, 0x000000, "Color:");
     for (int i = 0; i < 16; i++) {
@@ -553,7 +583,8 @@ static void draw_setup(void)
     if (status[0]) {
         int starts[3], lens[3];
         int n = text_wrap(FONT_DS, 10, status, 230, starts, lens, 3);
-        for (int i = 0; i < n; i++) ds_text_n(13, 352 + i * 12, 0xC00000, status + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            ds_text_n(13, 352 + i * 12, 0xC00000, status + starts[i], lens[i]);
     }
 }
 
@@ -574,7 +605,8 @@ static void draw_name(void)
     stage_blit(img[IMG_BOTTOM_SCREEN], 0, 192, 0xFFFFFF, 255);
     /* just the keyboard part of the room screen */
     stage_blit_region(img[IMG_DRAWUI], 18, 100, 238, 92, 18, 292, 0xFFFFFF, 255);
-    if (name_shift) stage_blit_region(img[name_shift == 1 ? IMG_SHIFT : IMG_CAPS], 18, 100, 202, 92, 18, 292, 0xFFFFFF, 255);
+    if (name_shift)
+        stage_blit_region(img[name_shift == 1 ? IMG_SHIFT : IMG_CAPS], 18, 100, 202, 92, 18, 292, 0xFFFFFF, 255);
     ds_text(14, 212, 0x000000, "Press SEND or START when you're done.");
     ds_text(14, 226, 0x404040, "Y: the system keyboard");
     if (name_pressed == 100) gfx_fill_alpha(225, 296, 31, 30, c, 102);
@@ -616,8 +648,10 @@ static void draw_room(void)
 
 static void draw_closed(void)
 {
-    if (closed_from == SCR_ROOM) draw_room();
-    else draw_lobby();
+    if (closed_from == SCR_ROOM)
+        draw_room();
+    else
+        draw_lobby();
     stage_blit(img[IMG_CONNECTION_BAD], 1, 1, 0xFFFFFF, 255);
     stage_blit(img[IMG_CONNECTION_CLOSED], 24, closed_y, 0xFFFFFF, 255);
 }
@@ -630,7 +664,8 @@ static void draw_margins(int which)
     stage_rect(which, &x, &y, &w, &h);
     if (img[IMG_BODY_BG]) {
         for (int ty = 0; ty < SH; ty += img[IMG_BODY_BG]->h)
-            for (int tx = 0; tx < SW; tx += img[IMG_BODY_BG]->w) gfx_blit(img[IMG_BODY_BG], tx, ty);
+            for (int tx = 0; tx < SW; tx += img[IMG_BODY_BG]->w)
+                gfx_blit(img[IMG_BODY_BG], tx, ty);
     } else {
         gfx_fill(0, 0, SW, SH, 0xD8D8D8);
     }
@@ -658,16 +693,20 @@ static void draw_pairing(void)
     } else if (st == PAIR_FAILED) {
         int starts[6], lens[6];
         int n = text_wrap(FONT_REGULAR, 12, pair_error(), cw, starts, lens, 6);
-        for (int i = 0; i < n; i++) text_draw_n(FONT_REGULAR, 12, cx, ty + i * 18, 0xC00000, pair_error() + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            text_draw_n(FONT_REGULAR, 12, cx, ty + i * 18, 0xC00000, pair_error() + starts[i], lens[i]);
     } else {
         const char *intro = "PictoChat asks for a captcha. On your phone or computer, open";
         int starts[3], lens[3];
         int n = text_wrap(FONT_REGULAR, 11, intro, cw, starts, lens, 3);
-        for (int i = 0; i < n; i++) text_draw_n(FONT_REGULAR, 11, cx, ty + i * 16, 0x303030, intro + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            text_draw_n(FONT_REGULAR, 11, cx, ty + i * 16, 0x303030, intro + starts[i], lens[i]);
         ty += n * 16 + 4;
         const char *host = settings.pair;
-        if (!strncmp(host, "https://", 8)) host += 8;
-        else if (!strncmp(host, "http://", 7)) host += 7;
+        if (!strncmp(host, "https://", 8))
+            host += 8;
+        else if (!strncmp(host, "http://", 7))
+            host += 7;
         char where[160];
         snprintf(where, sizeof where, "%s/pictochat", host);
         text_draw_center(FONT_BOLD, 12, 0, ty, STAGE_W, 0x0059F3, where);
@@ -689,7 +728,8 @@ static void draw_pairing(void)
         static int qr_ok;
         if (strcmp(qr_for, pair_url())) {
             snprintf(qr_for, sizeof qr_for, "%s", pair_url());
-            qr_ok = qr_for[0] && qrcodegen_encodeText(qr_for, tmp, qr, qrcodegen_Ecc_LOW, 1, 6, qrcodegen_Mask_AUTO, true);
+            qr_ok =
+                qr_for[0] && qrcodegen_encodeText(qr_for, tmp, qr, qrcodegen_Ecc_LOW, 1, 6, qrcodegen_Mask_AUTO, true);
         }
         if (qr_ok) {
             int size = qrcodegen_getSize(qr), room = 192 - 50;
@@ -817,14 +857,29 @@ static void draw(void)
 #endif
     stage_begin();
     switch (screen) {
-    case SCR_SETUP: draw_setup(); break;
-    case SCR_NAME: draw_name(); break;
-    case SCR_PAIR: draw_pairing(); break;
-    case SCR_CONNECTING: draw_setup(), draw_connecting(); break;
-    case SCR_LOBBY: draw_lobby(); break;
-    case SCR_ROOM: draw_room(); break;
-    case SCR_CLOSED: draw_closed(); break;
-    default: break;
+    case SCR_SETUP:
+        draw_setup();
+        break;
+    case SCR_NAME:
+        draw_name();
+        break;
+    case SCR_PAIR:
+        draw_pairing();
+        break;
+    case SCR_CONNECTING:
+        draw_setup(), draw_connecting();
+        break;
+    case SCR_LOBBY:
+        draw_lobby();
+        break;
+    case SCR_ROOM:
+        draw_room();
+        break;
+    case SCR_CLOSED:
+        draw_closed();
+        break;
+    default:
+        break;
     }
     if (update_open) draw_update_popup();
     stage_end();
@@ -910,7 +965,8 @@ static void update(void)
         if (closed_y > 254) closed_y -= 6;
         if (closed_y < 254) closed_y = 254;
         break;
-    default: break;
+    default:
+        break;
     }
     log_update();
     if (screen != SCR_LOADING && screen != SCR_SETUP && screen != SCR_NAME) handle_events();

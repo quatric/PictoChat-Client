@@ -3,7 +3,7 @@
     wd.c -- Wireless Driver Implementation.
     This file is part of https://github.com/abdelali221/libWD
 
-    Copyright : 
+    Copyright :
         - (C) 2025 - 2026 Abdelali221
         - (C) 2013? tueidj
 
@@ -40,156 +40,162 @@ int wd_fd = -1;
 
 u8 NCDcommonbuff[0x20] __attribute__((aligned(32)));
 
-int NCD_LockWirelessDriver() {
+int NCD_LockWirelessDriver()
+{
     int NCD = IOS_Open("/dev/net/ncd/manage", 0);
     if (NCD < 0) return NCD;
-    
+
     memset(NCDcommonbuff, 0, 0x20);
-    
+
     ioctlv vector = {0};
     vector.data = NCDcommonbuff;
     vector.len = 0x20;
 
     IOS_Ioctlv(NCD, 1, 0, 1, &vector);
-    
+
     int lockid = 0;
     memcpy(&lockid, NCDcommonbuff, 4);
-    
+
     IOS_Close(NCD);
     NCD = -1;
-    
+
     return lockid;
 }
 
-int NCD_UnlockWirelessDriver(int lockid) {
+int NCD_UnlockWirelessDriver(int lockid)
+{
     int NCD = IOS_Open("/dev/net/ncd/manage", 0);
     if (NCD < 0) return -1;
-    
+
     u8 NCDresult[0x20] __attribute__((aligned(32)));
     memcpy(NCDresult, &lockid, 4);
-    
+
     ioctlv vectors[2] = {0};
     vectors[1].data = NCDresult;
     vectors[1].len = 4;
     vectors[0].data = NCDcommonbuff;
     vectors[0].len = 0x20;
-    
+
     IOS_Ioctlv(NCD, 2, 1, 1, vectors);
-    
+
     u32 ret;
     memcpy(&ret, NCDresult, 4);
-    
+
     IOS_Close(NCD);
-    
+
     NCD = -1;
     return ret;
 }
 
-void WD_SetDefaultScanParameters(ScanParameters* set) {
+void WD_SetDefaultScanParameters(ScanParameters *set)
+{
     set->ChannelBitmap = DEFAULT_CHANNEL_BITMAP;
     set->MaxChannelTime = 100;
 
     memset(set->BSSID, 0xff, BSSID_LENGTH);
- 
+
     set->ScanType = 1;
     set->SSIDLength = 0;
-    
+
     memset(set->SSID, 0x00, SSID_LENGTH);
     memset(set->SSIDMatchMask, 0xff, 6);
 }
 
-int WD_Init(u8 mode) {
-    if(wd_fd < 0) {
+int WD_Init(u8 mode)
+{
+    if (wd_fd < 0) {
         wd_fd = IOS_Open("/dev/net/wd/command", 0x10000 | mode);
         if (wd_fd < 0) return WD_UINITIALIZED;
     }
     return wd_fd;
 }
 
-void WD_Deinit() {
-    if(wd_fd < 0) return;
-    
+void WD_Deinit()
+{
+    if (wd_fd < 0) return;
+
     IOS_Close(wd_fd);
     wd_fd = -1;
 }
 
-u8 WD_GetRadioLevel(BSSDescriptor* Bss) {
-    if ((u8)Bss->RSSI >= 0xc4)
-        return WD_SIGNAL_STRONG; // Strong
+u8 WD_GetRadioLevel(BSSDescriptor *Bss)
+{
+    if ((u8)Bss->RSSI >= 0xc4) return WD_SIGNAL_STRONG; // Strong
 
-    if ((u8)Bss->RSSI >= 0xb5)
-        return WD_SIGNAL_NORMAL; // Normal
+    if ((u8)Bss->RSSI >= 0xb5) return WD_SIGNAL_NORMAL; // Normal
 
-    if ((u8)Bss->RSSI >= 0xab)
-        return WD_SIGNAL_FAIR; // Fair
-    
+    if ((u8)Bss->RSSI >= 0xab) return WD_SIGNAL_FAIR; // Fair
+
     return WD_SIGNAL_WEAK; // Weak
 }
 
-int WD_GetInfo(WDInfo* info) {
-    if(wd_fd < 0) return WD_UINITIALIZED;
-    
+int WD_GetInfo(WDInfo *info)
+{
+    if (wd_fd < 0) return WD_UINITIALIZED;
+
     u8 inf[sizeof(WDInfo)] __attribute__((aligned(32)));
-    
+
     ioctlv vector;
     vector.data = inf;
     vector.len = sizeof(WDInfo);
-	
+
     int ret = IOS_Ioctlv(wd_fd, IOCTLV_WD_GET_INFO, 0, 1, &vector);
     memcpy(info, inf, sizeof(WDInfo));
-    
+
     return ret;
 }
 
-int WD_Scan(ScanParameters *settings, u8* buff, u16 buffsize) {
-    if(wd_fd < 0) return WD_UINITIALIZED;
+int WD_Scan(ScanParameters *settings, u8 *buff, u16 buffsize)
+{
+    if (wd_fd < 0) return WD_UINITIALIZED;
 
     u8 buf[buffsize + 2] __attribute__((aligned(32)));
     u8 settingsbuf[0x4e] __attribute__((aligned(32)));
-    
+
     memset(settingsbuf, 0, 0x4e);
     memset(buf, 0, buffsize + 2);
     memcpy(settingsbuf, settings, 0x1a);
-     
+
     ioctlv vectors[2];
     vectors[0].data = settingsbuf;
     vectors[0].len = 0x4e;
     vectors[1].data = buf;
     vectors[1].len = buffsize;
-    
+
     IOS_Ioctlv(wd_fd, IOCTLV_WD_SCAN, 1, 1, vectors);
     usleep(100000);
     memcpy(buff, buf, buffsize);
-	
+
     return WD_SUCCESS;
 }
 
-int WD_ScanOnce(ScanParameters *settings, u8* buff, u16 buffsize) {
+int WD_ScanOnce(ScanParameters *settings, u8 *buff, u16 buffsize)
+{
     int lockid = NCD_LockWirelessDriver();
-    
-    if(WD_Init(AOSSAPScan) < 0) {
+
+    if (WD_Init(AOSSAPScan) < 0) {
         if (lockid >= 0) NCD_UnlockWirelessDriver(lockid);
         return WD_UINITIALIZED;
     }
-    
+
     WD_Scan(settings, buff, buffsize);
-    
+
     WD_Deinit();
     if (lockid >= 0) NCD_UnlockWirelessDriver(lockid);
-    
+
     return WD_SUCCESS;
 }
 
-u8 WD_GetNumberOfIEs(BSSDescriptor* Bss) {
+u8 WD_GetNumberOfIEs(BSSDescriptor *Bss)
+{
     u8 ret = 0;
 
-    u8* ptr = (u8*)Bss;
-    IE_hdr* hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor)];
+    u8 *ptr = (u8 *)Bss;
+    IE_hdr *hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor)];
     u16 offset = 0;
 
-    while(offset < Bss->IEs_length && hdr->len != 0 )
-    {
-        hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor) + offset];
+    while (offset < Bss->IEs_length && hdr->len != 0) {
+        hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor) + offset];
         offset += hdr->len + sizeof(IE_hdr);
         ret++;
     }
@@ -197,42 +203,42 @@ u8 WD_GetNumberOfIEs(BSSDescriptor* Bss) {
     return ret;
 }
 
-int WD_GetIELength(BSSDescriptor* Bss, u8 ID) {
+int WD_GetIELength(BSSDescriptor *Bss, u8 ID)
+{
     u16 IEslen = Bss->IEs_length;
 
-    u8* ptr = (u8*)Bss;
-    IE_hdr* hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor)];
+    u8 *ptr = (u8 *)Bss;
+    IE_hdr *hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor)];
     u16 offset = 0;
 
-    while(hdr->ID != ID && (offset + hdr->len) < IEslen && hdr->len != 0)
-    {
-        hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor) + offset];
+    while (hdr->ID != ID && (offset + hdr->len) < IEslen && hdr->len != 0) {
+        hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor) + offset];
         offset += hdr->len + sizeof(IE_hdr);
     }
 
-    if(hdr->ID != ID) return WD_NOTFOUND;
+    if (hdr->ID != ID) return WD_NOTFOUND;
 
     return hdr->len;
 }
 
-int WD_GetIE(BSSDescriptor* Bss, u8 ID, u8* buff, u8 buffsize) {
-    if(!buff) return WD_INVALIDBUFF;
+int WD_GetIE(BSSDescriptor *Bss, u8 ID, u8 *buff, u8 buffsize)
+{
+    if (!buff) return WD_INVALIDBUFF;
 
     u16 IEslen = Bss->IEs_length;
 
-    u8* ptr = (u8*)Bss;
-    IE_hdr* hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor) + 1];
+    u8 *ptr = (u8 *)Bss;
+    IE_hdr *hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor) + 1];
     u16 offset = 0;
 
-    while((offset + hdr->len) < IEslen)
-    {
-        hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor) + offset];
-        if(hdr->ID == ID) break;
+    while ((offset + hdr->len) < IEslen) {
+        hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor) + offset];
+        if (hdr->ID == ID) break;
         offset += hdr->len + sizeof(IE_hdr);
     }
 
-    if(hdr->ID != ID) return WD_NOTFOUND;
-    if(buffsize < WD_GetIELength(Bss, ID)) return WD_BUFFTOOSMALL;
+    if (hdr->ID != ID) return WD_NOTFOUND;
+    if (buffsize < WD_GetIELength(Bss, ID)) return WD_BUFFTOOSMALL;
 
     memset(buff, 0, buffsize);
     memcpy(buff, &ptr[offset + sizeof(BSSDescriptor) + sizeof(IE_hdr)], hdr->len);
@@ -240,51 +246,48 @@ int WD_GetIE(BSSDescriptor* Bss, u8 ID, u8* buff, u8 buffsize) {
     return WD_SUCCESS;
 }
 
-int WD_GetIEIDList(BSSDescriptor* Bss, u8* buff, u8 buffsize) {
-    if(!buff) return WD_INVALIDBUFF;
-    if(buffsize < WD_GetNumberOfIEs(Bss)) return WD_BUFFTOOSMALL;
+int WD_GetIEIDList(BSSDescriptor *Bss, u8 *buff, u8 buffsize)
+{
+    if (!buff) return WD_INVALIDBUFF;
+    if (buffsize < WD_GetNumberOfIEs(Bss)) return WD_BUFFTOOSMALL;
 
     u8 n = 0;
 
-    u8* ptr = (u8*)Bss;
-    IE_hdr* hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor)];
+    u8 *ptr = (u8 *)Bss;
+    IE_hdr *hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor)];
     u16 offset = 0;
 
-    while(offset < Bss->IEs_length && hdr->len != 0)
-    {
+    while (offset < Bss->IEs_length && hdr->len != 0) {
         buff[n] = hdr->ID;
         offset += hdr->len + sizeof(IE_hdr);
-        hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor) + offset];
+        hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor) + offset];
         n++;
     }
 
     return WD_SUCCESS;
 }
 
-int WD_GetVendorSpecificIE(BSSDescriptor* Bss, u32 OUI, u8* buff, u8 buffsize) {
-    if(!buff) return WD_INVALIDBUFF;
+int WD_GetVendorSpecificIE(BSSDescriptor *Bss, u32 OUI, u8 *buff, u8 buffsize)
+{
+    if (!buff) return WD_INVALIDBUFF;
     u16 IEslen = Bss->IEs_length;
 
-    u8* ptr = (u8*)Bss;
-    IE_hdr* hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor)];
+    u8 *ptr = (u8 *)Bss;
+    IE_hdr *hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor)];
     u16 offset = 0;
 
     u32 tgtOUI = 0;
 
-    while((offset + hdr->len) < IEslen && hdr->len != 0)
-    {
-        hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor) + offset];
-        tgtOUI = ptr[sizeof(BSSDescriptor) + offset + 2] << 24 |
-                 ptr[sizeof(BSSDescriptor) + offset + 3] << 16 |
-                 ptr[sizeof(BSSDescriptor) + offset + 4] << 8 |
-                 ptr[sizeof(BSSDescriptor) + offset + 5];
+    while ((offset + hdr->len) < IEslen && hdr->len != 0) {
+        hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor) + offset];
+        tgtOUI = ptr[sizeof(BSSDescriptor) + offset + 2] << 24 | ptr[sizeof(BSSDescriptor) + offset + 3] << 16 |
+                 ptr[sizeof(BSSDescriptor) + offset + 4] << 8 | ptr[sizeof(BSSDescriptor) + offset + 5];
         if (hdr->ID == IEID_VENDORSPECIFIC && tgtOUI == OUI) break;
         offset += hdr->len + sizeof(IE_hdr);
     }
 
-    if(hdr->ID != IEID_VENDORSPECIFIC ||
-        tgtOUI != OUI) return WD_NOTFOUND;
-    if(buffsize < hdr->len) return WD_BUFFTOOSMALL;
+    if (hdr->ID != IEID_VENDORSPECIFIC || tgtOUI != OUI) return WD_NOTFOUND;
+    if (buffsize < hdr->len) return WD_BUFFTOOSMALL;
 
     memset(buff, 0, buffsize);
     memcpy(buff, &ptr[offset + sizeof(BSSDescriptor) + sizeof(IE_hdr)], hdr->len);
@@ -292,53 +295,51 @@ int WD_GetVendorSpecificIE(BSSDescriptor* Bss, u32 OUI, u8* buff, u8 buffsize) {
     return WD_SUCCESS;
 }
 
-int WD_GetVendorSpecificIELength(BSSDescriptor* Bss, u32 OUI) {
+int WD_GetVendorSpecificIELength(BSSDescriptor *Bss, u32 OUI)
+{
     u16 IEslen = Bss->IEs_length;
 
-    u8* ptr = (u8*)Bss;
-    IE_hdr* hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor)];
+    u8 *ptr = (u8 *)Bss;
+    IE_hdr *hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor)];
     u16 offset = 0;
 
     u32 tgtOUI = 0;
 
-    while((offset + hdr->len) < IEslen && hdr->len != 0)
-    {
-        hdr = (IE_hdr*)&ptr[sizeof(BSSDescriptor) + offset];
-        tgtOUI = ptr[sizeof(BSSDescriptor) + offset + 2] << 24 |
-                 ptr[sizeof(BSSDescriptor) + offset + 3] << 16 |
-                 ptr[sizeof(BSSDescriptor) + offset + 4] << 8 |
-                 ptr[sizeof(BSSDescriptor) + offset + 5];
+    while ((offset + hdr->len) < IEslen && hdr->len != 0) {
+        hdr = (IE_hdr *)&ptr[sizeof(BSSDescriptor) + offset];
+        tgtOUI = ptr[sizeof(BSSDescriptor) + offset + 2] << 24 | ptr[sizeof(BSSDescriptor) + offset + 3] << 16 |
+                 ptr[sizeof(BSSDescriptor) + offset + 4] << 8 | ptr[sizeof(BSSDescriptor) + offset + 5];
         if (hdr->ID == IEID_VENDORSPECIFIC && tgtOUI == OUI) break;
         offset += hdr->len + sizeof(IE_hdr);
     }
 
-    if(hdr->ID != IEID_VENDORSPECIFIC ||
-        tgtOUI != OUI) return WD_NOTFOUND;
+    if (hdr->ID != IEID_VENDORSPECIFIC || tgtOUI != OUI) return WD_NOTFOUND;
 
     return hdr->len;
 }
 
-int WD_GetPCSList(BSSDescriptor *Bss, u8* destbuff, u8 buffsize, u8 offset) {
-    if(!Bss) return WD_INVALIDBUFF;
-    if(!destbuff) return WD_INVALIDBUFF;
+int WD_GetPCSList(BSSDescriptor *Bss, u8 *destbuff, u8 buffsize, u8 offset)
+{
+    if (!Bss) return WD_INVALIDBUFF;
+    if (!destbuff) return WD_INVALIDBUFF;
 
     IE_RSN_WPA IE;
 
     int ret = WD_GetRSN_WPAEssentials(Bss, &IE, offset);
 
-    if(ret < 0) return WD_INVALIDBUFF;
-    if(IE.PCS_Count * 4 > buffsize) return WD_BUFFTOOSMALL;
+    if (ret < 0) return WD_INVALIDBUFF;
+    if (IE.PCS_Count * 4 > buffsize) return WD_BUFFTOOSMALL;
 
     int IE_len;
-    if(offset == RSN_OFFSET) {
+    if (offset == RSN_OFFSET) {
         IE_len = WD_GetIELength(Bss, IEID_SECURITY_RSN);
     } else {
         IE_len = WD_GetVendorSpecificIELength(Bss, OUI_WPA);
     }
-    if(IE_len < 0) return WD_NOTFOUND;
-    
+    if (IE_len < 0) return WD_NOTFOUND;
+
     u8 buff[IE_len];
-    if(offset == RSN_OFFSET) {
+    if (offset == RSN_OFFSET) {
         WD_GetIE(Bss, IEID_SECURITY_RSN, buff, IE_len);
     } else {
         WD_GetVendorSpecificIE(Bss, OUI_WPA, buff, IE_len);
@@ -350,21 +351,22 @@ int WD_GetPCSList(BSSDescriptor *Bss, u8* destbuff, u8 buffsize, u8 offset) {
     return WD_SUCCESS;
 }
 
-int WD_GetRSN_WPAEssentials(BSSDescriptor *Bss, IE_RSN_WPA *IE, u8 offset) {
-    if(!Bss) return WD_INVALIDBUFF;
-    if(!IE) return WD_INVALIDBUFF;
+int WD_GetRSN_WPAEssentials(BSSDescriptor *Bss, IE_RSN_WPA *IE, u8 offset)
+{
+    if (!Bss) return WD_INVALIDBUFF;
+    if (!IE) return WD_INVALIDBUFF;
 
     int IE_len;
-    if(offset == RSN_OFFSET) {
+    if (offset == RSN_OFFSET) {
         IE_len = WD_GetIELength(Bss, IEID_SECURITY_RSN);
     } else {
         IE_len = WD_GetVendorSpecificIELength(Bss, OUI_WPA);
     }
-    if(IE_len < 0) return WD_NOTFOUND;
+    if (IE_len < 0) return WD_NOTFOUND;
 
     u8 buff[IE_len];
 
-    if(offset == RSN_OFFSET) {
+    if (offset == RSN_OFFSET) {
         WD_GetIE(Bss, IEID_SECURITY_RSN, buff, IE_len);
     } else {
         WD_GetVendorSpecificIE(Bss, OUI_WPA, buff, IE_len);
@@ -382,9 +384,10 @@ int WD_GetRSN_WPAEssentials(BSSDescriptor *Bss, IE_RSN_WPA *IE, u8 offset) {
     return WD_SUCCESS;
 }
 
-u8 WD_GetSecurity(BSSDescriptor *Bss) {
-    if(!Bss) return WD_INVALIDBUFF;
-    if(!(Bss->Capabilities & CAPAB_SECURED_FLAG)) return WD_OPEN;
+u8 WD_GetSecurity(BSSDescriptor *Bss)
+{
+    if (!Bss) return WD_INVALIDBUFF;
+    if (!(Bss->Capabilities & CAPAB_SECURED_FLAG)) return WD_OPEN;
 
     int ie_len = WD_GetVendorSpecificIELength(Bss, OUI_WPA);
     u8 ret = 0;
@@ -399,22 +402,24 @@ u8 WD_GetSecurity(BSSDescriptor *Bss) {
         u8 offset = 0;
 
         for (int i = 0; i < IE.PCS_Count; i++) {
-            if (buff[offset + 3] == 0x02) ret |= WD_WPA_TKIP;
-            else if (buff[offset + 3] == 0x04) ret |= WD_WPA_AES;
+            if (buff[offset + 3] == 0x02)
+                ret |= WD_WPA_TKIP;
+            else if (buff[offset + 3] == 0x04)
+                ret |= WD_WPA_AES;
             offset += 4;
         }
     }
 
     ie_len = WD_GetIELength(Bss, IEID_SECURITY_RSN);
 
-    if(ie_len != WD_NOTFOUND && ie_len > 0) { // WPA2
+    if (ie_len != WD_NOTFOUND && ie_len > 0) { // WPA2
         IE_RSN_WPA IE;
         WD_GetRSN_WPAEssentials(Bss, &IE, RSN_OFFSET);
 
         u8 buff[IE.PCS_Count * 4];
         WD_GetPCSList(Bss, buff, IE.PCS_Count * 4, RSN_OFFSET);
         u8 offset = 0;
-        
+
         for (int i = 0; i < IE.PCS_Count; i++) {
             if (buff[offset + 3] == 0x02) ret |= WD_WPA2_TKIP;
             if (buff[offset + 3] == 0x04) ret |= WD_WPA2_AES;
@@ -422,18 +427,17 @@ u8 WD_GetSecurity(BSSDescriptor *Bss) {
         }
     }
 
-    if(!ret) return WD_WEP;
-    
+    if (!ret) return WD_WEP;
+
     return ret;
 }
 
 int WD_GetConfig(WD_Config *config, u64 flags)
 {
-	ioctlv vector[3];
-	int result;
+    ioctlv vector[3];
+    int result;
 
-	if (config == NULL)
-		return WD_INVALIDBUFF;
+    if (config == NULL) return WD_INVALIDBUFF;
 
     vector[0].data = config;
     vector[0].len = 0x180;
@@ -446,16 +450,15 @@ int WD_GetConfig(WD_Config *config, u64 flags)
 
     result = IOS_Ioctlv(wd_fd, IOCTLV_WD_GET_CONFIG, 2, 1, vector);
 
-	return result;
+    return result;
 }
 
 int WD_SetConfig(WD_Config *config, u64 flags)
 {
-	ioctlv vector[2];
-	int result;
+    ioctlv vector[2];
+    int result;
 
-	if (config == NULL)
-		return WD_INVALIDBUFF;
+    if (config == NULL) return WD_INVALIDBUFF;
 
     vector[0].data = config;
     vector[0].len = 0x180;
@@ -465,7 +468,7 @@ int WD_SetConfig(WD_Config *config, u64 flags)
 
     result = IOS_Ioctlv(wd_fd, IOCTLV_WD_SET_CONFIG, 2, 0, vector);
 
-	return result;
+    return result;
 }
 
 int WD_ReceiveFrame(uint8_t *data, uint32_t buffsize)
@@ -488,7 +491,7 @@ int WD_SendFrame(uint8_t *data, uint32_t buffsize)
     return IOS_Ioctlv(wd_fd, IOCTLV_WD_SEND_FRAME, 1, 0, &vector);
 }
 
-int WD_MpSendFrame(uint8_t *data, uint32_t buffsize, uint8_t* conf_ig, uint32_t conf_ig_size)
+int WD_MpSendFrame(uint8_t *data, uint32_t buffsize, uint8_t *conf_ig, uint32_t conf_ig_size)
 {
     ioctlv vectors[2];
 
@@ -526,12 +529,13 @@ int WD_ChangeBeacon(uint32_t bIn, uint8_t *data, uint32_t buffsize)
 
 int WD_GetLinkState()
 {
-	return IOS_Ioctlv(wd_fd, IOCTLV_WD_GET_LINKSTATE, 0, 0, NULL);;
+    return IOS_Ioctlv(wd_fd, IOCTLV_WD_GET_LINKSTATE, 0, 0, NULL);
+    ;
 }
 
 int WD_SetLinkState(uint32_t state)
 {
-	ioctlv vector;
+    ioctlv vector;
 
     vector.data = &state;
     vector.len = 4;
@@ -549,10 +553,10 @@ int WD_ChangeVTSF(uint16_t VTSF)
     return IOS_Ioctlv(wd_fd, IOCTLV_WD_CHANGE_VTSF, 1, 0, &vector);
 }
 
-int WD_DisAssoc(void* buff, uint32_t len)
+int WD_DisAssoc(void *buff, uint32_t len)
 {
     ioctlv vector;
-    
+
     vector.data = buff;
     vector.len = len;
 

@@ -16,9 +16,18 @@ static int scale_mode = -1;
 int stage_dark_on;
 static int flip;
 
-void stage_set_dark(int on) { stage_dark_on = on; }
-int stage_dark(void) { return stage_dark_on; }
-void stage_flip(int on) { flip = on; }
+void stage_set_dark(int on)
+{
+    stage_dark_on = on;
+}
+int stage_dark(void)
+{
+    return stage_dark_on;
+}
+void stage_flip(int on)
+{
+    flip = on;
+}
 
 /* PIXI's ColorMatrixFilter.hue(180): every channel becomes 2/3 of the sum minus itself */
 static inline u32 hue_flip(u32 c)
@@ -43,7 +52,10 @@ void stage_set_scale(int mode)
     out_h = mode == SCALE_PIXEL ? 192 : SCREEN_H;
 }
 
-int stage_scale(void) { return scale_mode; }
+int stage_scale(void)
+{
+    return scale_mode;
+}
 
 void stage_init(void)
 {
@@ -80,7 +92,10 @@ void stage_rect(int screen, int *x, int *y, int *w, int *h)
     *h = out_h;
 }
 
-void stage_present(int allow_dark) { gfx_stage(stage_px, allow_dark && stage_dark_on); }
+void stage_present(int allow_dark)
+{
+    gfx_stage(stage_px, allow_dark && stage_dark_on);
+}
 
 int stage_from_touch(int tx, int ty, float *sx, float *sy)
 {
@@ -120,7 +135,8 @@ static const u8 *row_kinds(image_t *img)
 static const u32 *flipped_pixels(image_t *img)
 {
     if (!img->flipped && (img->flipped = malloc((size_t)img->w * img->h * 4)))
-        for (int i = 0; i < img->w * img->h; i++) img->flipped[i] = (img->px[i] & 0xFF000000) | hue_flip(img->px[i]);
+        for (int i = 0; i < img->w * img->h; i++)
+            img->flipped[i] = (img->px[i] & 0xFF000000) | hue_flip(img->px[i]);
     return img->flipped ? img->flipped : img->px;
 }
 
@@ -153,8 +169,10 @@ void stage_blit_region(const image_t *cimg, int sx, int sy, int w, int h, int x,
             }
             for (int i = 0; i < w; i++) {
                 u32 c = src[i], a = c >> 24;
-                if (a == 255) row[i] = c;
-                else if (a) row[i] = gfx_mix(row[i], c & 0xFFFFFF, a);
+                if (a == 255)
+                    row[i] = c;
+                else if (a)
+                    row[i] = gfx_mix(row[i], c & 0xFFFFFF, a);
             }
             continue;
         }
@@ -229,7 +247,7 @@ u32 rainbow(int h)
     /* hsl2rgb2dec(h, 1, 0.5) from pict.chat */
     float l = 0.5f, a = 0.5f;
     u32 out = 0;
-    const int ns[3] = { 0, 8, 4 };
+    const int ns[3] = {0, 8, 4};
     for (int c = 0; c < 3; c++) {
         float k = fmodf(ns[c] + h / 30.0f, 12.0f);
         float v = fmaxf(fminf(fminf(k - 3, 9 - k), 1), -1);

@@ -8,17 +8,63 @@
 #include "embedded.h"
 
 static const char *const IMAGE_FILES[IMG_COUNT] = {
-    "background", "bottom_screen", "intro_bg", "logo", "drawui", "choose", "choose_mask",
-    "box_bg1", "box_bg2", "box_bg3", "box_bg4", "box_bg5",
-    "box_lines1", "box_lines2", "box_lines3", "box_lines4", "box_lines5",
-    "box_outline1", "box_outline2", "box_outline3", "box_outline4", "box_outline5",
-    "box_lines", "opening_message",
-    "enter_room_a", "enter_room_b", "enter_room_c", "enter_room_d", "enter_room_e",
-    "leave_room_a", "leave_room_b", "leave_room_c", "leave_room_d", "leave_room_e",
-    "letter_room_a", "letter_room_b", "letter_room_c", "letter_room_d", "letter_room_e",
-    "room_a", "room_b", "room_c", "room_d", "room_e",
-    "scroll", "shift", "caps", "accents", "symbols", "japanese", "japanese2", "emojis",
-    "connection", "connection_bad", "connection_closed", "copy_link", "body-bg",
+    "background",
+    "bottom_screen",
+    "intro_bg",
+    "logo",
+    "drawui",
+    "choose",
+    "choose_mask",
+    "box_bg1",
+    "box_bg2",
+    "box_bg3",
+    "box_bg4",
+    "box_bg5",
+    "box_lines1",
+    "box_lines2",
+    "box_lines3",
+    "box_lines4",
+    "box_lines5",
+    "box_outline1",
+    "box_outline2",
+    "box_outline3",
+    "box_outline4",
+    "box_outline5",
+    "box_lines",
+    "opening_message",
+    "enter_room_a",
+    "enter_room_b",
+    "enter_room_c",
+    "enter_room_d",
+    "enter_room_e",
+    "leave_room_a",
+    "leave_room_b",
+    "leave_room_c",
+    "leave_room_d",
+    "leave_room_e",
+    "letter_room_a",
+    "letter_room_b",
+    "letter_room_c",
+    "letter_room_d",
+    "letter_room_e",
+    "room_a",
+    "room_b",
+    "room_c",
+    "room_d",
+    "room_e",
+    "scroll",
+    "shift",
+    "caps",
+    "accents",
+    "symbols",
+    "japanese",
+    "japanese2",
+    "emojis",
+    "connection",
+    "connection_bad",
+    "connection_closed",
+    "copy_link",
+    "body-bg",
 };
 
 
@@ -72,8 +118,15 @@ static void *loader(void *arg)
 
 void assets_start(void)
 {
-    for (int i = 0; i < IMG_COUNT; i++) { image_free(img[i]); img[i] = NULL; }
-    for (int i = 0; i < SND_COUNT; i++) { free(sounds[i]); sounds[i] = NULL; sound_bytes[i] = 0; }
+    for (int i = 0; i < IMG_COUNT; i++) {
+        image_free(img[i]);
+        img[i] = NULL;
+    }
+    for (int i = 0; i < SND_COUNT; i++) {
+        free(sounds[i]);
+        sounds[i] = NULL;
+        sound_bytes[i] = 0;
+    }
     done_count = 0;
     failed = 0;
     error[0] = 0;
@@ -96,7 +149,10 @@ int assets_progress(void)
     return done_count * 100 / TOTAL;
 }
 
-const char *assets_error(void) { return error[0] ? error : "Could not load PictoChat's pictures."; }
+const char *assets_error(void)
+{
+    return error[0] ? error : "Could not load PictoChat's pictures.";
+}
 
 const unsigned char *assets_font(size_t *size)
 {

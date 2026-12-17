@@ -34,12 +34,12 @@
 #include "wd.h"
 #include "settings.h"
 
-#define MAX_AID     15
-#define NOTE_QUEUE  32
-#define FRAME_QUEUE 8
-#define FRAME_MAX   0x2000
-#define REPLY_MAX   0x200
-#define MP_MAX      0x400
+#define MAX_AID           15
+#define NOTE_QUEUE        32
+#define FRAME_QUEUE       8
+#define FRAME_MAX         0x2000
+#define REPLY_MAX         0x200
+#define MP_MAX            0x400
 
 /* radiotap */
 #define RT_SHORT_PREAMBLE 0x02
@@ -47,10 +47,10 @@
 #define RT_BAD_FCS        0x40
 #define RT_TX_NOACK       0x0008
 
-static const u8 BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
-static const u8 MP_CMD[6] = { 0x03, 0x09, 0xBF, 0x00, 0x00, 0x00 };
-static const u8 MP_ACK[6] = { 0x03, 0x09, 0xBF, 0x00, 0x00, 0x03 };
-static const u8 MP_REPLY[6] = { 0x03, 0x09, 0xBF, 0x00, 0x00, 0x10 };
+static const u8 BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const u8 MP_CMD[6] = {0x03, 0x09, 0xBF, 0x00, 0x00, 0x00};
+static const u8 MP_ACK[6] = {0x03, 0x09, 0xBF, 0x00, 0x00, 0x03};
+static const u8 MP_REPLY[6] = {0x03, 0x09, 0xBF, 0x00, 0x00, 0x10};
 
 static int sock = -1;
 static char ifname[IFNAMSIZ];
@@ -67,7 +67,7 @@ static u64 start_time;
 static struct {
     int used;
     u8 mac[6];
-    u64 last;   /* when it last answered or joined */
+    u64 last; /* when it last answered or joined */
 } kids[MAX_AID + 1];
 
 typedef struct {
@@ -88,19 +88,36 @@ static int nrec;
 static u16 rec_aid[MAX_AID], rec_len[MAX_AID];
 static u8 rec_body[MAX_AID][REPLY_MAX];
 
-static inline void put16(u8 *p, u16 v) { p[0] = v; p[1] = v >> 8; }
-static inline void put16be(u8 *p, u16 v) { p[0] = v >> 8; p[1] = v; }
-static inline u32 le32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
+static inline void put16(u8 *p, u16 v)
+{
+    p[0] = v;
+    p[1] = v >> 8;
+}
+static inline void put16be(u8 *p, u16 v)
+{
+    p[0] = v >> 8;
+    p[1] = v;
+}
+static inline u32 le32(const u8 *p)
+{
+    return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24;
+}
 
 const char *wd_error(int code)
 {
     switch (code) {
-    case -1: return "No DS adapter is set up. Add ds_iface=<monitor interface> to settings.txt.";
-    case -2: return "PictoChat needs permission to use the DS adapter (run it with sudo, or setcap cap_net_raw,cap_net_admin+ep).";
-    case -4: return "The DS adapter named in settings.txt was not found.";
-    case -5: return "The DS adapter is not in monitor mode.";
-    case -6: return "The DS adapter is down and could not be brought up.";
-    default: return "The DS adapter could not be opened.";
+    case -1:
+        return "No DS adapter is set up. Add ds_iface=<monitor interface> to settings.txt.";
+    case -2:
+        return "PictoChat needs permission to use the DS adapter (run it with sudo, or setcap cap_net_raw,cap_net_admin+ep).";
+    case -4:
+        return "The DS adapter named in settings.txt was not found.";
+    case -5:
+        return "The DS adapter is not in monitor mode.";
+    case -6:
+        return "The DS adapter is down and could not be brought up.";
+    default:
+        return "The DS adapter could not be opened.";
     }
 }
 
@@ -111,7 +128,7 @@ static void tx(const u8 *frame, size_t len, int mp)
     u8 buf[12 + 24 + 4 + MP_MAX];
     if (sock < 0 || len > sizeof buf - 12) return;
     /* radiotap: flags, rate (2 Mbit/s), TX flags */
-    static const u8 rt[12] = { 0, 0, 12, 0, 0x06, 0x80, 0, 0, 0, 4, 0, 0 };
+    static const u8 rt[12] = {0, 0, 12, 0, 0x06, 0x80, 0, 0, 0, 4, 0, 0};
     memcpy(buf, rt, sizeof rt);
     buf[8] = mp ? RT_SHORT_PREAMBLE : 0;
     put16(buf + 10, mp ? RT_TX_NOACK : 0); /* unicast replies are retried until acked */
@@ -137,19 +154,22 @@ static void send_beacon(void)
     u8 f[128];
     int n = header(f, 0x80, 0x00, 0, BROADCAST, own, own);
     u64 ts = gettime() - start_time;
-    for (int i = 0; i < 8; i++) f[n++] = ts >> (8 * i);
+    for (int i = 0; i < 8; i++)
+        f[n++] = ts >> (8 * i);
     put16(f + n, config.mpParent.beaconPeriod);
     put16(f + n + 2, 0x0021); /* ESS, short preamble */
     n += 4;
-    static const u8 rates[] = { 0x01, 0x02, 0x82, 0x84 };
+    static const u8 rates[] = {0x01, 0x02, 0x82, 0x84};
     memcpy(f + n, rates, sizeof rates);
     n += sizeof rates;
-    f[n++] = 0x03; f[n++] = 1; f[n++] = (u8)config.mpParent.channel;
-    static const u8 tim[] = { 0x05, 0x05, 0x00, 0x02, 0x00, 0x00, 0x00 };
+    f[n++] = 0x03;
+    f[n++] = 1;
+    f[n++] = (u8)config.mpParent.channel;
+    static const u8 tim[] = {0x05, 0x05, 0x00, 0x02, 0x00, 0x00, 0x00};
     memcpy(f + n, tim, sizeof tim);
     n += sizeof tim;
     /* Nintendo tag: OUI, stepping offset 000Ah, LCD sync, then the game info */
-    static const u8 tag[] = { 0xDD, 8 + sizeof game_info, 0x00, 0x09, 0xBF, 0x00, 0x0A, 0x00, 0x00, 0x00 };
+    static const u8 tag[] = {0xDD, 8 + sizeof game_info, 0x00, 0x09, 0xBF, 0x00, 0x0A, 0x00, 0x00, 0x00};
     memcpy(f + n, tag, sizeof tag);
     n += sizeof tag;
     pthread_mutex_lock(&lock);
@@ -217,7 +237,7 @@ static void on_assoc(const u8 *mac)
     put16(f + n + 2, aid ? 0 : 17); /* 17: too many stations */
     put16(f + n + 4, aid | 0xC000);
     n += 6;
-    static const u8 rates[] = { 0x01, 0x02, 0x82, 0x84 };
+    static const u8 rates[] = {0x01, 0x02, 0x82, 0x84};
     memcpy(f + n, rates, sizeof rates);
     tx(f, n + sizeof rates, 0);
 }
@@ -261,9 +281,12 @@ static void on_frame(const u8 *f, int len)
     const u8 *a1 = f + 4, *a2 = f + 10, *a3 = f + 16;
     if (!memcmp(a2, own, 6) || memcmp(a1, own, 6)) return; /* ours, or not to us */
     if (type == 0) {
-        if (sub == 0xB) on_auth(a2);
-        else if (sub == 0x0) on_assoc(a2);
-        else if (sub == 0xA || sub == 0xC) on_leave(a2); /* disassociation, deauthentication */
+        if (sub == 0xB)
+            on_auth(a2);
+        else if (sub == 0x0)
+            on_assoc(a2);
+        else if (sub == 0xA || sub == 0xC)
+            on_leave(a2); /* disassociation, deauthentication */
     } else if (type == 2 && (f[1] & 3) == 1 && !memcmp(a3, MP_REPLY, 6)) {
         on_reply(a2, f + 24, len - 24);
     }
@@ -273,7 +296,7 @@ static void *rx_main(void *arg)
 {
     static u8 buf[4096];
     while (is_open) {
-        struct pollfd p = { .fd = sock, .events = POLLIN, .revents = 0 };
+        struct pollfd p = {.fd = sock, .events = POLLIN, .revents = 0};
         if (poll(&p, 1, 100) <= 0) continue;
         ssize_t n = recv(sock, buf, sizeof buf, 0);
         if (n < 8) continue;
@@ -282,7 +305,8 @@ static void *rx_main(void *arg)
         /* radiotap: skip extra presence words, then TSFT (aligned to 8) to the flags */
         u32 present = le32(buf + 4);
         int off = 8;
-        for (u32 p = present; (p & 0x80000000u) && off + 4 <= rt_len; off += 4) p = le32(buf + off);
+        for (u32 p = present; (p & 0x80000000u) && off + 4 <= rt_len; off += 4)
+            p = le32(buf + off);
         int flags = 0;
         if (present & 1) off = ((off + 7) & ~7) + 8;
         if ((present & 2) && off < rt_len) flags = buf[off];
@@ -308,7 +332,8 @@ int WD_Init(int mode)
     int err = 0;
     if (ioctl(sock, SIOCGIFINDEX, &ifr) < 0) err = -4;
     int index = ifr.ifr_ifindex;
-    if (!err && (ioctl(sock, SIOCGIFHWADDR, &ifr) < 0 || ifr.ifr_hwaddr.sa_family != ARPHRD_IEEE80211_RADIOTAP)) err = -5;
+    if (!err && (ioctl(sock, SIOCGIFHWADDR, &ifr) < 0 || ifr.ifr_hwaddr.sa_family != ARPHRD_IEEE80211_RADIOTAP))
+        err = -5;
     if (!err) memcpy(own, ifr.ifr_hwaddr.sa_data, 6);
     if (!err && ioctl(sock, SIOCGIFFLAGS, &ifr) == 0 && !(ifr.ifr_flags & IFF_UP)) {
         ifr.ifr_flags |= IFF_UP;
@@ -378,7 +403,7 @@ int WD_SetConfig(WD_Config *conf, u64 mask)
         pid_t pid = fork();
         int status = -1;
         if (pid == 0) {
-            char *argv[] = { "iw", "dev", ifname, "set", "channel", ch_str, NULL };
+            char *argv[] = {"iw", "dev", ifname, "set", "channel", ch_str, NULL};
             execvp("iw", argv);
             _exit(127);
         }
@@ -394,20 +419,29 @@ int WD_ChangeBeacon(u32 vtsf, u8 *data, u32 size)
 {
     (void)vtsf;
     /* ds_room.c's ds_beacon holds the Wii's (big endian) view of each field */
-    static const u8 sizes[] = { 4, 4, 2, 2, 4, 2, 2, 1, 1, 2 };
+    static const u8 sizes[] = {4, 4, 2, 2, 4, 2, 2, 1, 1, 2};
     u8 out[sizeof game_info];
     u32 off = 0;
     for (size_t i = 0; i < sizeof sizes && off + sizes[i] <= size; off += sizes[i++]) {
         u32 v = 0;
-        if (sizes[i] == 4) { u32 x; memcpy(&x, data + off, 4); v = x; }
-        else if (sizes[i] == 2) { u16 x; memcpy(&x, data + off, 2); v = x; }
-        else v = data[off];
-        for (int b = 0; b < sizes[i]; b++) out[off + b] = v >> (8 * (sizes[i] - 1 - b));
+        if (sizes[i] == 4) {
+            u32 x;
+            memcpy(&x, data + off, 4);
+            v = x;
+        } else if (sizes[i] == 2) {
+            u16 x;
+            memcpy(&x, data + off, 2);
+            v = x;
+        } else
+            v = data[off];
+        for (int b = 0; b < sizes[i]; b++)
+            out[off + b] = v >> (8 * (sizes[i] - 1 - b));
     }
     pthread_mutex_lock(&lock);
     memcpy(game_info, out, off);
     /* ds_room.c calls this every beacon period: also the time to drop silent DSes */
-    u64 now = gettime(), limit = (u64)(config.mpParent.connectionTimeout ? config.mpParent.connectionTimeout : 4) * 1000000;
+    u64 now = gettime(),
+        limit = (u64)(config.mpParent.connectionTimeout ? config.mpParent.connectionTimeout : 4) * 1000000;
     for (int i = 1; i <= MAX_AID; i++)
         if (kids[i].used && now - kids[i].last > limit) {
             kids[i].used = 0;
@@ -432,7 +466,10 @@ int WD_SetLinkState(u32 state)
     return 0;
 }
 
-int WD_GetLinkState(void) { return link_up; }
+int WD_GetLinkState(void)
+{
+    return link_up;
+}
 
 int WD_MpSendFrame(u8 *data, u32 size, u8 *conf, u32 conf_size)
 {
@@ -511,7 +548,8 @@ int WD_MpSendFrame(u8 *data, u32 size, u8 *conf, u32 conf_size)
 int WD_ReceiveFrame(u8 *data, u32 size)
 {
     pthread_mutex_lock(&lock);
-    while (is_open && frame_rd == frame_wr) pthread_cond_wait(&cond, &lock);
+    while (is_open && frame_rd == frame_wr)
+        pthread_cond_wait(&cond, &lock);
     int len = -1;
     if (is_open) {
         len = frame_len[frame_rd % FRAME_QUEUE];
@@ -527,7 +565,8 @@ int WD_RecvNotification(u8 *data, u32 size)
 {
     if (size < 0x10) return -1;
     pthread_mutex_lock(&lock);
-    while (is_open && note_rd == note_wr) pthread_cond_wait(&cond, &lock);
+    while (is_open && note_rd == note_wr)
+        pthread_cond_wait(&cond, &lock);
     int ret = -1;
     if (is_open) {
         note_t *n = &notes[note_rd++ % NOTE_QUEUE];

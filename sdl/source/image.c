@@ -63,7 +63,9 @@ static int exif_orientation(const unsigned char *d, size_t size)
             size_t tlen = len - 8;
             int le = t[0] == 'I';
 #define U16(p) (le ? (p)[0] | (p)[1] << 8 : (p)[0] << 8 | (p)[1])
-#define U32(p) (le ? (u32)((p)[0] | (p)[1] << 8 | (p)[2] << 16 | (u32)(p)[3] << 24) : (u32)((u32)(p)[0] << 24 | (p)[1] << 16 | (p)[2] << 8 | (p)[3]))
+#define U32(p)                                                                                                         \
+    (le ? (u32)((p)[0] | (p)[1] << 8 | (p)[2] << 16 | (u32)(p)[3] << 24)                                               \
+        : (u32)((u32)(p)[0] << 24 | (p)[1] << 16 | (p)[2] << 8 | (p)[3]))
             u32 ifd = U32(t + 4);
             if (ifd > tlen || tlen - ifd < 2) return 1;
             int n = U16(t + ifd);
@@ -90,13 +92,34 @@ static image_t *orient(image_t *img, int o)
         for (int x = 0; x < img->w; x++) {
             int nx, ny, W = img->w - 1, H = img->h - 1;
             switch (o) {
-            case 2: nx = W - x; ny = y; break;
-            case 3: nx = W - x; ny = H - y; break;
-            case 4: nx = x; ny = H - y; break;
-            case 5: nx = y; ny = x; break;
-            case 6: nx = H - y; ny = x; break;
-            case 7: nx = H - y; ny = W - x; break;
-            default: nx = y; ny = W - x; break; /* 8 */
+            case 2:
+                nx = W - x;
+                ny = y;
+                break;
+            case 3:
+                nx = W - x;
+                ny = H - y;
+                break;
+            case 4:
+                nx = x;
+                ny = H - y;
+                break;
+            case 5:
+                nx = y;
+                ny = x;
+                break;
+            case 6:
+                nx = H - y;
+                ny = x;
+                break;
+            case 7:
+                nx = H - y;
+                ny = W - x;
+                break;
+            default:
+                nx = y;
+                ny = W - x;
+                break; /* 8 */
             }
             out->px[ny * out->w + nx] = img->px[y * img->w + x];
         }
@@ -106,8 +129,14 @@ static image_t *orient(image_t *img, int o)
 
 /* ── BMP ─────────────────────────────────────────────────────────────────── */
 
-static u32 le32(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
-static int le16(const unsigned char *p) { return p[0] | p[1] << 8; }
+static u32 le32(const unsigned char *p)
+{
+    return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24;
+}
+static int le16(const unsigned char *p)
+{
+    return p[0] | p[1] << 8;
+}
 
 static image_t *decode_bmp(const unsigned char *d, size_t size)
 {
@@ -131,8 +160,10 @@ static image_t *decode_bmp(const unsigned char *d, size_t size)
         for (int x = 0; x < w; x++) {
             const unsigned char *c;
             u32 a = 0xFF;
-            if (bpp == 8) c = pal + row[x] * 4;
-            else c = row + x * (bpp / 8);
+            if (bpp == 8)
+                c = pal + row[x] * 4;
+            else
+                c = row + x * (bpp / 8);
             if (bpp == 32 && comp == 0) a = 0xFF; /* alpha is unreliable in plain BMPs */
             img->px[y * w + x] = a << 24 | c[2] << 16 | c[1] << 8 | c[0];
         }
@@ -148,11 +179,12 @@ static image_t *decode_gif(const unsigned char *d, size_t size)
     int w = le16(d + 6), h = le16(d + 8);
     if (w <= 0 || h <= 0 || w > 8000 || h > 8000) return NULL;
     size_t p = 13;
-    u32 global[256] = { 0 }, local[256];
+    u32 global[256] = {0}, local[256];
     if (d[10] & 0x80) {
         int n = 2 << (d[10] & 7);
         if (p + n * 3 > size) return NULL;
-        for (int i = 0; i < n; i++) global[i] = 0xFF000000 | d[p + i * 3] << 16 | d[p + i * 3 + 1] << 8 | d[p + i * 3 + 2];
+        for (int i = 0; i < n; i++)
+            global[i] = 0xFF000000 | d[p + i * 3] << 16 | d[p + i * 3 + 1] << 8 | d[p + i * 3 + 2];
         p += n * 3;
     }
     int transparent = -1;
@@ -160,7 +192,8 @@ static image_t *decode_gif(const unsigned char *d, size_t size)
         if (d[p] == 0x21) { /* extension */
             if (p + 2 < size && d[p + 1] == 0xF9 && p + 6 < size && (d[p + 3] & 1)) transparent = d[p + 6];
             p += 2;
-            while (p < size && d[p]) p += d[p] + 1;
+            while (p < size && d[p])
+                p += d[p] + 1;
             p++;
             continue;
         }
@@ -173,7 +206,8 @@ static image_t *decode_gif(const unsigned char *d, size_t size)
         if (flags & 0x80) {
             int n = 2 << (flags & 7);
             if (p + n * 3 > size) return NULL;
-            for (int i = 0; i < n; i++) local[i] = 0xFF000000 | d[p + i * 3] << 16 | d[p + i * 3 + 1] << 8 | d[p + i * 3 + 2];
+            for (int i = 0; i < n; i++)
+                local[i] = 0xFF000000 | d[p + i * 3] << 16 | d[p + i * 3 + 1] << 8 | d[p + i * 3 + 2];
             pal = local;
             p += n * 3;
         }
@@ -183,7 +217,10 @@ static image_t *decode_gif(const unsigned char *d, size_t size)
         if (min_code < 2 || min_code > 8) return NULL;
         /* gather the data sub-blocks */
         size_t total = 0, q = p;
-        while (q < size && d[q]) { total += d[q]; q += d[q] + 1; }
+        while (q < size && d[q]) {
+            total += d[q];
+            q += d[q] + 1;
+        }
         unsigned char *data = malloc(total + 4);
         if (!data) return NULL;
         size_t n = 0;
@@ -200,11 +237,20 @@ static image_t *decode_gif(const unsigned char *d, size_t size)
         int clear = 1 << min_code, eoi = clear + 1, next = clear + 2, csize = min_code + 1;
         int old = -1, first = 0;
         size_t out = 0, bitpos = 0, count = (size_t)fw * fh;
-        for (int i = 0; i < clear; i++) { prefix[i] = 0xFFFF; suffix[i] = i; }
+        for (int i = 0; i < clear; i++) {
+            prefix[i] = 0xFFFF;
+            suffix[i] = i;
+        }
         while (pixels && out < count && bitpos + csize <= n * 8) {
             int code = 0;
-            for (int b = 0; b < csize; b++, bitpos++) code |= ((data[bitpos >> 3] >> (bitpos & 7)) & 1) << b;
-            if (code == clear) { csize = min_code + 1; next = clear + 2; old = -1; continue; }
+            for (int b = 0; b < csize; b++, bitpos++)
+                code |= ((data[bitpos >> 3] >> (bitpos & 7)) & 1) << b;
+            if (code == clear) {
+                csize = min_code + 1;
+                next = clear + 2;
+                old = -1;
+                continue;
+            }
             if (code == eoi) break;
             int c = code, sp = 0;
             if (old < 0) {
@@ -213,26 +259,43 @@ static image_t *decode_gif(const unsigned char *d, size_t size)
                 old = code;
                 continue;
             }
-            if (code >= next) { stack[sp++] = first; c = old; }
-            while (c >= clear && sp < 4096) { stack[sp++] = suffix[c]; c = prefix[c]; }
+            if (code >= next) {
+                stack[sp++] = first;
+                c = old;
+            }
+            while (c >= clear && sp < 4096) {
+                stack[sp++] = suffix[c];
+                c = prefix[c];
+            }
             stack[sp++] = first = suffix[c];
-            while (sp && out < count) pixels[out++] = stack[--sp];
-            if (next < 4096) { prefix[next] = old; suffix[next] = first; next++; if (next == (1 << csize) && csize < 12) csize++; }
+            while (sp && out < count)
+                pixels[out++] = stack[--sp];
+            if (next < 4096) {
+                prefix[next] = old;
+                suffix[next] = first;
+                next++;
+                if (next == (1 << csize) && csize < 12) csize++;
+            }
             old = code;
         }
         free(data);
         if (!pixels) return NULL;
         image_t *img = image_new(w, h);
         if (img) {
-            for (int i = 0; i < w * h; i++) img->px[i] = 0xFFFFFFFF;
+            for (int i = 0; i < w * h; i++)
+                img->px[i] = 0xFFFFFFFF;
             for (int r = 0; r < fh; r++) {
                 int row = r;
                 if (interlaced) { /* rows come in passes of 8, 8, 4, 2 */
                     int p1 = (fh + 7) / 8, p2 = (fh + 3) / 8, p3 = (fh + 1) / 4;
-                    if (r < p1) row = r * 8;
-                    else if (r < p1 + p2) row = (r - p1) * 8 + 4;
-                    else if (r < p1 + p2 + p3) row = (r - p1 - p2) * 4 + 2;
-                    else row = (r - p1 - p2 - p3) * 2 + 1;
+                    if (r < p1)
+                        row = r * 8;
+                    else if (r < p1 + p2)
+                        row = (r - p1) * 8 + 4;
+                    else if (r < p1 + p2 + p3)
+                        row = (r - p1 - p2) * 4 + 2;
+                    else
+                        row = (r - p1 - p2 - p3) * 2 + 1;
                 }
                 int y = fy + row;
                 if (y >= h) continue;
@@ -252,11 +315,16 @@ image_t *image_decode(const void *data, size_t size, int max_side)
 {
     const unsigned char *d = data;
     image_t *img = NULL;
-    if (size > 3 && d[0] == 0xFF && d[1] == 0xD8) img = orient(decode_stb(d, size), exif_orientation(d, size));
-    else if (size > 8 && !memcmp(d, "\x89PNG", 4)) img = decode_stb(d, size);
-    else if (size > 12 && !memcmp(d, "RIFF", 4) && !memcmp(d + 8, "WEBP", 4)) img = decode_webp(d, size);
-    else if (size > 54 && d[0] == 'B' && d[1] == 'M') img = decode_bmp(d, size);
-    else if (size > 13 && !memcmp(d, "GIF8", 4)) img = decode_gif(d, size);
+    if (size > 3 && d[0] == 0xFF && d[1] == 0xD8)
+        img = orient(decode_stb(d, size), exif_orientation(d, size));
+    else if (size > 8 && !memcmp(d, "\x89PNG", 4))
+        img = decode_stb(d, size);
+    else if (size > 12 && !memcmp(d, "RIFF", 4) && !memcmp(d + 8, "WEBP", 4))
+        img = decode_webp(d, size);
+    else if (size > 54 && d[0] == 'B' && d[1] == 'M')
+        img = decode_bmp(d, size);
+    else if (size > 13 && !memcmp(d, "GIF8", 4))
+        img = decode_gif(d, size);
     if (img && (img->w > max_side || img->h > max_side)) {
         image_t *fit = image_fit(img, max_side, max_side);
         image_free(img);
@@ -265,7 +333,11 @@ image_t *image_decode(const void *data, size_t size, int max_side)
     return img;
 }
 
-typedef struct { unsigned char *data; size_t size; int failed; } jpeg_buf;
+typedef struct {
+    unsigned char *data;
+    size_t size;
+    int failed;
+} jpeg_buf;
 
 static void jpeg_put(void *ctx, void *data, int n)
 {
@@ -291,7 +363,7 @@ unsigned char *image_encode_jpeg(const image_t *img, int quality, size_t *out_si
     }
     /* stb writes R,G,B bytes */
     unsigned char *rgb = malloc((size_t)img->w * img->h * 3);
-    jpeg_buf out = { NULL, 0, 0 };
+    jpeg_buf out = {NULL, 0, 0};
     if (rgb) {
         for (int i = 0; i < img->w * img->h; i++) {
             rgb[i * 3] = flat[i] >> 16;
