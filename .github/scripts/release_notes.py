@@ -35,6 +35,7 @@ def installing(version):
     if v is None or v >= (1, 4, 0):
         lines.append("- **Switch**: extract PictoChat-Switch.zip to the root of your SD card and open PictoChat from the Homebrew Menu.")
     if v is None or v >= (1, 5, 0):
+        lines.append("- **Nintendo DS / DSi**: copy PictoChat.nds to your flashcart or DSi SD card and run it (DS mode needs an open or WEP Wi-Fi network; not yet tried on real hardware).")
         lines.append("- **macOS**: unzip PictoChat-macOS.zip and open PictoChat (the first time, right-click it and choose Open).")
         lines.append("- **Windows**: unzip PictoChat-Windows.zip and run PictoChat.exe.")
         lines.append("- **Linux**: extract PictoChat-Linux-x86_64.tar.gz and run PictoChat. A second Wi-Fi adapter in monitor mode can host a room for real DS consoles (see sdl/README.md).")

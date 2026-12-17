@@ -302,8 +302,36 @@ jobs:
           if-no-files-found: error
           path: out/PictoChat-Android.apk
 
+  nds:
+    runs-on: ubuntu-latest
+    container: skylyrac/blocksds:slim-latest
+    env:
+      WONDERFUL_TOOLCHAIN: /opt/wonderful
+      BLOCKSDS: /opt/wonderful/thirdparty/blocksds/core
+      BLOCKSDSEXT: /opt/wonderful/thirdparty/blocksds/external
+    defaults:
+      run:
+        working-directory: nds
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Mbed TLS
+        run: /opt/wonderful/bin/wf-pacman -Syu --noconfirm blocksds-mbedtls
+      - name: Version
+        id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then v="${GITHUB_REF_NAME#v}"; else v="$(cat VERSION)"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: make DEFINES='-DAPP_VERSION=\"${{ steps.version.outputs.version }}\"'
+      - name: Collect
+        run: mkdir -p ../out && cp PictoChat.nds ../out/
+      - uses: actions/upload-artifact@v5
+        with:
+          name: PictoChat-DS
+          if-no-files-found: error
+          path: out/
   release:
-    needs: [wii, wiiu, switch, n3ds, n3ds-cia, linux, windows, macos, ios, android]
+    needs: [wii, wiiu, switch, n3ds, n3ds-cia, nds, linux, windows, macos, ios, android]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
@@ -335,6 +363,7 @@ jobs:
             out/PictoChat-3DS.zip
             out/PictoChat-3DS.cia
             out/PictoChat.3dsx
+            out/PictoChat.nds
             out/PictoChat-macOS.zip
             out/PictoChat-Windows.zip
             out/PictoChat-Linux-x86_64.tar.gz

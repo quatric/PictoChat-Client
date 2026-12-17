@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.5.0 (unreleased)
+## 1.5.0 (2026-12-16)
+**Nintendo DS and DSi** (new)
+- A PictoChat client for the DS, DS Lite and DSi (and a 3DS in DS mode): the lobby, rooms, drawing, emoji, sounds, a dark mode and settings saved to the SD card. It connects over TLS with Mbed TLS. DS mode can only join open or WEP networks. Tested in the melonDS emulator; not yet tried on real hardware.
 
 **All platforms**
 - Hold the pen icon to choose the pen's colour from the DS's 16 colours. A tap on the pen still switches between black and rainbow. PictoChat Online has no coloured ink, so everyone there sees a coloured drawing in black; DS rooms (Wii, Linux) keep the colours. The DS room's pictures now use these exact colours.
