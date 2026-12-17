@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+**Nintendo DS and DSi**
+- Fixed the garbled sound effects: the sounds were read with the wrong byte order (and without a proper low-pass filter when halving the sample rate), and are now flushed from the CPU cache before the sound chip plays them.
+
 ## 1.5.0 (2026-12-16)
 **Nintendo DS and DSi** (new)
 - A PictoChat client for the DS, DS Lite and DSi (and a 3DS in DS mode): the lobby, rooms, drawing, emoji, sounds, a dark mode and settings saved to the SD card, and a notice when a newer release is out. It connects over TLS with Mbed TLS. DS mode can only join open or WEP networks. Tested in the melonDS emulator; not yet tried on real hardware.

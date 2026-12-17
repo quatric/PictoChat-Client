@@ -47,6 +47,9 @@ static int load(int id)
         return 0;
     }
     fclose(f);
+    /* The ARM7 plays the sample straight from main RAM, so what fread left in the ARM9's write-back data cache
+       has to be pushed out first (melonDS has no cache, which hides this; on a console it is noise). */
+    DC_FlushRange(p, n);
     data[id] = p;
     bytes[id] = n;
     return 1;

@@ -62,17 +62,41 @@ SOUNDS = ["start_app", "join_room", "leave_room", "key_down", "key_up", "drop_le
 
 
 def convert_sounds():
-    """3DS sounds are 32 kHz stereo s16; the DS gets 16 kHz mono s16 (half of every pair of frames, averaged)."""
+    """3DS sounds are 32 kHz big-endian stereo s16; the DS gets 16 kHz little-endian mono s16.
+
+    The stereo pair is averaged, then low-passed below 16 kHz / 2 (a Hann-windowed sinc) before every second
+    sample is kept: dropping samples without the filter folds the highs back down as harsh aliasing."""
     import array
+    import math
     out = os.path.join(NDS, "nitrofs", "snd")
     os.makedirs(out, exist_ok=True)
+    taps = 31
+    cutoff = 0.45  # of the 16 kHz output rate, i.e. 7.2 kHz
+    mid = taps // 2
+    fir = []
+    for k in range(taps):
+        x = k - mid
+        sinc = 2 * cutoff if x == 0 else math.sin(2 * math.pi * cutoff * x) / (math.pi * x)
+        fir.append(sinc * (0.5 - 0.5 * math.cos(2 * math.pi * k / (taps - 1))))
+    gain = sum(fir)
+    fir = [c / gain for c in fir]
     total = 0
     for name in SOUNDS:
         s = array.array("h")
         with open(os.path.join(DATA, name + ".pcm"), "rb") as f:
             s.frombytes(f.read())
-        mono = [(s[i] + s[i + 1]) // 2 for i in range(0, len(s) - 1, 2)]
-        half = array.array("h", [(mono[i] + mono[i + 1]) // 2 for i in range(0, len(mono) - 1, 2)])
+        if sys.byteorder == "little":
+            s.byteswap()  # the shared .pcm files are big-endian (ffmpeg -f s16be, see 3ds/scripts/convert_sounds.sh)
+        mono = [(s[i] + s[i + 1]) / 2 for i in range(0, len(s) - 1, 2)]
+        n = len(mono)
+        half = array.array("h")
+        for i in range(0, n, 2):
+            acc = 0.0
+            for k in range(taps):
+                j = i + k - mid
+                if 0 <= j < n:
+                    acc += fir[k] * mono[j]
+            half.append(max(-32768, min(32767, int(round(acc)))))
         with open(os.path.join(out, name + ".raw"), "wb") as f:
             f.write(half.tobytes())
         total += len(half) * 2
