@@ -33,6 +33,7 @@ The result is `PictoChat.nds` (about 2.8 MB, most of it the NitroFS image files)
 | `-DAUTOTEST` | scripted run: picks the name "Tester", joins room A, types a message, draws a stroke, sends |
 | `-DAUTOTEST_MOCK` | with `AUTOTEST`: also skips the captcha, for the mock server |
 | `-DAUTOTEST_DARK` | with `AUTOTEST`: turns dark mode on first |
+| `-DAUTOTEST_UPDATE` | with `AUTOTEST`: also runs the update check (against GitHub; add `-DAPP_VERSION=\\"1.0.0\\"` to see the prompt) |
 | `-DDEBUG_INPUT` | red debug line on the top screen with draw time, screen, frame and event counts |
 | `-DNET_TRACE`, `-DNET_TRACE_IO` | print TLS handshake, certificate and send/receive details to the console |
 
@@ -67,6 +68,10 @@ The log should show `cl_verifyName`, `cl_joinRoom` and a `cl_sendMessage` with `
 Turn on *Limit framerate* in melonDS. Unthrottled it runs about 11 times real time, while the network runs on wall-clock time, so the console's timeouts fire early; this caused the one failed run in 48 earlier.
 
 Timings in melonDS (rough, melonDS is not cycle-exact): TLS handshake 4.5 to 5 s (3 s of that is the certificate chain); the first request to the pairing service takes noticeably longer, because it builds a new TLS connection.
+
+## Updates
+
+Once per run, after the Wi-Fi is up and before joining, the app asks GitHub for the newest release (one secure connection to api.github.com, a few seconds) and, if it is newer than the running version, shows a notice with where to get it; tap to carry on. The answer is kept in `fat:/PictoChat/update.txt` so the DS only goes online for it once a day. No network or no answer just means no notice.
 
 ## TLS notes
 

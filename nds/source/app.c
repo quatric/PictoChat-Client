@@ -19,6 +19,7 @@
 #include "qrcodegen.h"
 #include "sound.h"
 #include "settings.h"
+#include "update.h"
 #include "stage.h"
 #include "version.h"
 #include "ws.h"
@@ -30,9 +31,9 @@ static const u32 SWATCHES[16] = {
 };
 static const char *const ROOM_IDS[5] = { "room_a", "room_b", "room_c", "room_d", "room_e" };
 
-typedef enum { SCR_LOADING, SCR_SETUP, SCR_NAME, SCR_PAIR, SCR_CONNECTING, SCR_LOBBY, SCR_ROOM, SCR_CLOSED } screen_t;
+typedef enum { SCR_LOADING, SCR_SETUP, SCR_NAME, SCR_PAIR, SCR_CONNECTING, SCR_UPDATE, SCR_LOBBY, SCR_ROOM, SCR_CLOSED } screen_t;
 /* What SCR_CONNECTING is waiting for, one slow step per state; the screen is drawn before each */
-typedef enum { STEP_WIFI, STEP_CHAT } step_t;
+typedef enum { STEP_WIFI, STEP_UPDATE, STEP_CHAT } step_t;
 
 
 static int dbg_events, dbg_last_ev = -1;
@@ -129,6 +130,28 @@ static void enter_lobby(void)
     room_index = -1;
 }
 
+/* The update prompt: once per run, after the Wi-Fi is up and before joining */
+#define UPDATE_OWNER "quatric"
+#define UPDATE_REPO "PictoChat-Client"
+#if !defined(AUTOTEST) || defined(AUTOTEST_UPDATE)
+static int update_wanted = 1;
+#else
+static int update_wanted;
+#endif
+static char update_text[200];
+
+static void after_update(void)
+{
+    if (settings.captcha) {
+        pair_start(settings.pair);
+        screen = SCR_PAIR;
+    } else {
+        step = STEP_CHAT;
+        step_wait = 3;
+        screen = SCR_CONNECTING;
+    }
+}
+
 static void run_step(void)
 {
     if (step == STEP_WIFI) {
@@ -143,13 +166,20 @@ static void run_step(void)
             screen = SCR_SETUP;
             return;
         }
-        if (settings.captcha) {
-            pair_start(settings.pair);
-            screen = SCR_PAIR;
-        } else {
-            step = STEP_CHAT;
+        if (update_wanted) {
+            step = STEP_UPDATE;
             step_wait = 3;
-        }
+        } else after_update();
+    } else if (step == STEP_UPDATE) {
+        char latest[24];
+        update_wanted = 0;
+        if (update_check(UPDATE_OWNER, UPDATE_REPO, "PictoChat", APP_VERSION, (long)time(NULL), latest, sizeof latest) == 1) {
+            snprintf(update_text, sizeof update_text,
+                     "Version %s is available (you have %s). Download it from github.com/" UPDATE_OWNER "/" UPDATE_REPO ".",
+                     latest, APP_VERSION);
+            sound_play(SND_ERROR);
+            screen = SCR_UPDATE;
+        } else after_update();
     } else {
         chat_connect(settings.chat, settings.site); /* returns once the WebSocket is open (or has failed) */
     }
@@ -407,6 +437,9 @@ static void touch(int phase, int x, int y)
     case SCR_CLOSED:
         if (phase == TOUCH_UP) screen = SCR_SETUP;
         break;
+    case SCR_UPDATE:
+        if (phase == TOUCH_UP) after_update();
+        break;
     default: break;
     }
 }
@@ -456,6 +489,9 @@ static void handle_input(const input_t *in)
             chat_disconnect();
             screen = SCR_SETUP;
         }
+        break;
+    case SCR_UPDATE:
+        if (in->down & (BTN_A | BTN_B | BTN_START)) after_update();
         break;
     case SCR_LOBBY:
         if (in->down & (BTN_B | BTN_START)) {
@@ -691,9 +727,20 @@ static void draw_pairing(void)
 static void draw_connecting(void)
 {
     gfx_fill_alpha(0, 192 + 66, STAGE_W, 60, 0xFFFFFF, 220);
-    const char *text = step == STEP_WIFI ? "Connecting to Wi-Fi..." : "Connecting to PictoChat...";
+    const char *text = step == STEP_WIFI ? "Connecting to Wi-Fi..." : step == STEP_UPDATE ? "Checking for updates..." : "Connecting to PictoChat...";
     spinner_text(192 + 86, text);
     center(192 + 104, 0x707070, "This takes a few seconds.");
+}
+
+static void draw_update(void)
+{
+    gfx_fill(0, 192, STAGE_W, 192, 0xFBFBFB);
+    int starts[8], lens[8];
+    int n = text_wrap(update_text, STAGE_W - 40, starts, lens, 8);
+    int y = 192 + 60;
+    center(y - 26, 0x202020, "Update available");
+    for (int i = 0; i < n; i++, y += 14) ds_text_n(20, y, 0x404040, update_text + starts[i], lens[i]);
+    center(192 + 150, 0x707070, "Tap to continue");
 }
 
 static void draw_loading(void)
@@ -728,6 +775,7 @@ static void draw(void)
     case SCR_NAME: draw_name(); break;
     case SCR_PAIR: draw_pairing(); break;
     case SCR_CONNECTING: draw_setup(), draw_connecting(); break;
+    case SCR_UPDATE: draw_setup(), draw_update(); break;
     case SCR_LOBBY: draw_lobby(top, bottom); break;
     case SCR_ROOM: draw_room(top, bottom); break;
     case SCR_CLOSED: draw_closed(); break;
@@ -752,6 +800,10 @@ static void autotest(void)
 {
     static int t, room_frames;
     t++;
+#ifdef AUTOTEST_UPDATE
+    static int update_frames;
+    if (screen == SCR_UPDATE && ++update_frames == 90) touch(TOUCH_UP, 128, 300); /* tap to continue */
+#endif
 #ifdef AUTOTEST_DARK
     if (screen == SCR_SETUP && t == 5) setup_touch(TOUCH_UP, 40, DARK_Y + 5);
 #endif
@@ -821,6 +873,9 @@ static void update(void)
             step_wait = 3;
             screen = SCR_CONNECTING;
         }
+        dirty_all();
+        break;
+    case SCR_UPDATE:
         dirty_all();
         break;
     case SCR_CONNECTING:
