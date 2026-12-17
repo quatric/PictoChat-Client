@@ -30,9 +30,19 @@ static const u32 SWATCHES[16] = {
     0x61829a, 0xba4900, 0xfb0018, 0xfb8afb, 0xfb9200, 0xf3e300, 0xaafb00, 0x00fb00,
     0x00a238, 0x49db8a, 0x30baf3, 0x0059f3, 0x000092, 0x8a00d3, 0xd300eb, 0xfb0092,
 };
-static const char *const ROOM_IDS[5] = { "room_a", "room_b", "room_c", "room_d", "room_e" };
+static const char *const ROOM_IDS[5] = {"room_a", "room_b", "room_c", "room_d", "room_e"};
 
-typedef enum { SCR_LOADING, SCR_SETUP, SCR_NAME, SCR_PAIR, SCR_CONNECTING, SCR_UPDATE, SCR_LOBBY, SCR_ROOM, SCR_CLOSED } screen_t;
+typedef enum {
+    SCR_LOADING,
+    SCR_SETUP,
+    SCR_NAME,
+    SCR_PAIR,
+    SCR_CONNECTING,
+    SCR_UPDATE,
+    SCR_LOBBY,
+    SCR_ROOM,
+    SCR_CLOSED
+} screen_t;
 /* What SCR_CONNECTING is waiting for, one slow step per state; the screen is drawn before each */
 typedef enum { STEP_WIFI, STEP_UPDATE, STEP_CHAT } step_t;
 
@@ -45,9 +55,9 @@ static int frame;
 static int d_top = 1, d_bottom = 1, d_stroke;
 #define dirty_all() (d_top = d_bottom = 1)
 static int quit;
-static char status[192];        /* a message on the setup screen */
+static char status[192]; /* a message on the setup screen */
 static step_t step;
-static int step_wait;           /* frames until the next slow step runs */
+static int step_wait; /* frames until the next slow step runs */
 static int wifi_ok;
 
 /* the player as pict.chat knows them */
@@ -62,7 +72,7 @@ static int left_room = -1;
 static int private_room;
 static int closed_y;
 static screen_t closed_from;
-static int join_wait;                     /* frames since asking to join */
+static int join_wait; /* frames since asking to join */
 
 /* name entry */
 static char name_edit[16];
@@ -74,7 +84,10 @@ static int touch_x, touch_y;
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
 
-static int valid_name_char(int c) { return isalnum(c) || c == '_'; }
+static int valid_name_char(int c)
+{
+    return isalnum(c) || c == '_';
+}
 
 static void sanitize_name(char *s)
 {
@@ -133,7 +146,7 @@ static void enter_lobby(void)
 
 /* The update prompt: once per run, after the Wi-Fi is up and before joining */
 #define UPDATE_OWNER "quatric"
-#define UPDATE_REPO "PictoChat-Client"
+#define UPDATE_REPO  "PictoChat-Client"
 #if !defined(AUTOTEST) || defined(AUTOTEST_UPDATE)
 static int update_wanted = 1;
 #else
@@ -170,11 +183,13 @@ static void run_step(void)
         if (update_wanted) {
             step = STEP_UPDATE;
             step_wait = 3;
-        } else after_update();
+        } else
+            after_update();
     } else if (step == STEP_UPDATE) {
         char latest[24];
         update_wanted = 0;
-        int found = DSUPDATE_Check(UPDATE_OWNER, UPDATE_REPO, "PictoChat", APP_VERSION, (long)time(NULL), latest, sizeof latest);
+        int found = DSUPDATE_Check(UPDATE_OWNER, UPDATE_REPO, "PictoChat", APP_VERSION, (long)time(NULL), latest,
+                                   sizeof latest);
 #ifdef AUTOTEST_UPDATE /* what the library says went wrong, for looking at in the emulator's SD card image */
         {
             mkdir("fat:/shots", 0777);
@@ -187,11 +202,13 @@ static void run_step(void)
 #endif
         if (found == DSUPDATE_NEWER) {
             snprintf(update_text, sizeof update_text,
-                     "Version %s is available (you have %s). Download it from github.com/" UPDATE_OWNER "/" UPDATE_REPO ".",
+                     "Version %s is available (you have %s). Download it from github.com/" UPDATE_OWNER "/" UPDATE_REPO
+                     ".",
                      latest, APP_VERSION);
             sound_play(SND_ERROR);
             screen = SCR_UPDATE;
-        } else after_update();
+        } else
+            after_update();
     } else {
         chat_connect(settings.chat, settings.site); /* returns once the WebSocket is open (or has failed) */
     }
@@ -201,8 +218,10 @@ static void handle_events(void)
 {
     chat_event ev;
     while (chat_poll(&ev)) {
-        if (screen == SCR_ROOM && (ev.type == EV_MESSAGE || ev.type == EV_PLAYER_JOINED || ev.type == EV_PLAYER_LEFT)) d_top = 1;
-        else dirty_all();
+        if (screen == SCR_ROOM && (ev.type == EV_MESSAGE || ev.type == EV_PLAYER_JOINED || ev.type == EV_PLAYER_LEFT))
+            d_top = 1;
+        else
+            dirty_all();
         dbg_events++;
         dbg_last_ev = ev.type;
         switch (ev.type) {
@@ -283,9 +302,9 @@ static void leave_room(void)
 
 #define NAME_BOX_X 20
 #define NAME_BOX_Y 222
-#define SWATCH_Y 262
-#define DARK_Y 298
-#define JOIN_Y 322
+#define SWATCH_Y   262
+#define DARK_Y     298
+#define JOIN_Y     322
 static void toggle_dark(void)
 {
     settings.dark = !settings.dark;
@@ -369,8 +388,10 @@ static void name_touch(int phase, int x, int y)
     int key = keyboard_key_at(x, y);
     if (phase == TOUCH_DOWN) {
         name_pressed = key;
-        if (key >= 0) sound_play(SND_KEY_DOWN);
-        else if (in_rect(x, y, 225, 296, 31, 30)) name_pressed = 100;
+        if (key >= 0)
+            sound_play(SND_KEY_DOWN);
+        else if (in_rect(x, y, 225, 296, 31, 30))
+            name_pressed = 100;
         return;
     }
     if (phase != TOUCH_UP) return;
@@ -382,10 +403,14 @@ static void name_touch(int phase, int x, int y)
     }
     if (was < 0 || was != key) return;
     const char *label = keyboard_label(name_shift, key);
-    if (!strcmp(label, "BACKSPACE")) name_backspace();
-    else if (!strcmp(label, "ENTER")) name_finish(1);
-    else if (!strcmp(label, "SHIFT")) name_shift = name_shift == 1 ? 0 : 1;
-    else if (!strcmp(label, "CAPS")) name_shift = name_shift == 2 ? 0 : 2;
+    if (!strcmp(label, "BACKSPACE"))
+        name_backspace();
+    else if (!strcmp(label, "ENTER"))
+        name_finish(1);
+    else if (!strcmp(label, "SHIFT"))
+        name_shift = name_shift == 1 ? 0 : 1;
+    else if (!strcmp(label, "CAPS"))
+        name_shift = name_shift == 2 ? 0 : 2;
     else if (label[0] && !label[1]) {
         name_type(label[0] == '-' && name_shift == 1 ? '_' : label[0]);
         if (name_shift == 1) name_shift = 0;
@@ -430,29 +455,50 @@ static void room_touch(int phase, int x, int y)
     int r = compose_touch(phase, x, y);
     if (r != COMPOSE_NOTHING) d_top = 1;
     switch (r) {
-    case COMPOSE_EXIT: leave_room(); break;
-    case COMPOSE_SCROLL_UP: log_scroll(-1); break;
-    case COMPOSE_SCROLL_DOWN: log_scroll(1); break;
-    case COMPOSE_SCROLL_END: log_scroll_end(); break;
-    case COMPOSE_SENT: send_composed(); break;
-    case COMPOSE_RENEW: compose_renew(log_current()); break;
+    case COMPOSE_EXIT:
+        leave_room();
+        break;
+    case COMPOSE_SCROLL_UP:
+        log_scroll(-1);
+        break;
+    case COMPOSE_SCROLL_DOWN:
+        log_scroll(1);
+        break;
+    case COMPOSE_SCROLL_END:
+        log_scroll_end();
+        break;
+    case COMPOSE_SENT:
+        send_composed();
+        break;
+    case COMPOSE_RENEW:
+        compose_renew(log_current());
+        break;
     }
 }
 
 static void touch(int phase, int x, int y)
 {
     switch (screen) {
-    case SCR_SETUP: setup_touch(phase, x, y); break;
-    case SCR_NAME: name_touch(phase, x, y); break;
-    case SCR_LOBBY: lobby_touch(phase, x, y); break;
-    case SCR_ROOM: room_touch(phase, x, y); break;
+    case SCR_SETUP:
+        setup_touch(phase, x, y);
+        break;
+    case SCR_NAME:
+        name_touch(phase, x, y);
+        break;
+    case SCR_LOBBY:
+        lobby_touch(phase, x, y);
+        break;
+    case SCR_ROOM:
+        room_touch(phase, x, y);
+        break;
     case SCR_CLOSED:
         if (phase == TOUCH_UP) screen = SCR_SETUP;
         break;
     case SCR_UPDATE:
         if (phase == TOUCH_UP) after_update();
         break;
-    default: break;
+    default:
+        break;
     }
 }
 
@@ -476,12 +522,16 @@ static void handle_input(const input_t *in)
         touching = 0;
         touch(TOUCH_UP, touch_x, touch_y);
     }
-    if (in->down) dirty_all();
+    if (in->down)
+        dirty_all();
     else if (was_touching || touching) {
         /* a stroke in the drawing box only adds to what is already drawn */
-        if (screen == SCR_ROOM && touching && in->touch && compose_stroking()) d_stroke = 1;
-        else if (screen == SCR_ROOM) d_bottom = 1;
-        else dirty_all();
+        if (screen == SCR_ROOM && touching && in->touch && compose_stroking())
+            d_stroke = 1;
+        else if (screen == SCR_ROOM)
+            d_bottom = 1;
+        else
+            dirty_all();
     }
 
     switch (screen) {
@@ -572,7 +622,8 @@ static void draw_setup(void)
     ds_text(NAME_BOX_X, NAME_BOX_Y - 14, 0x000000, "Username:");
     gfx_fill(NAME_BOX_X, NAME_BOX_Y, 216, 18, c);
     gfx_fill(NAME_BOX_X + 1, NAME_BOX_Y + 1, 214, 16, 0xFBFBFB);
-    ds_text(NAME_BOX_X + 5, NAME_BOX_Y + 3, settings.name[0] ? c : 0x9A9A9A, settings.name[0] ? settings.name : "Choose a name");
+    ds_text(NAME_BOX_X + 5, NAME_BOX_Y + 3, settings.name[0] ? c : 0x9A9A9A,
+            settings.name[0] ? settings.name : "Choose a name");
     ds_text(20, SWATCH_Y - 14, 0x000000, "Color:");
     for (int i = 0; i < 16; i++) {
         int sx = 20 + (i % 8) * 27, sy = SWATCH_Y + (i / 8) * 17;
@@ -587,7 +638,8 @@ static void draw_setup(void)
     if (status[0]) {
         int starts[3], lens[3];
         int n = text_wrap(status, 230, starts, lens, 3);
-        for (int i = 0; i < n; i++) ds_text_n(13, 352 + i * 12, 0xC00000, status + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            ds_text_n(13, 352 + i * 12, 0xC00000, status + starts[i], lens[i]);
     }
 }
 
@@ -650,8 +702,10 @@ static void draw_room(int top, int bottom)
 
 static void draw_closed(void)
 {
-    if (closed_from == SCR_ROOM) draw_room(1, 1);
-    else draw_lobby(1, 1);
+    if (closed_from == SCR_ROOM)
+        draw_room(1, 1);
+    else
+        draw_lobby(1, 1);
     stage_blit(assets_get(IMG_CONNECTION_BAD), 1, 1, 0xFFFFFF, 255);
     stage_blit(assets_get(IMG_CONNECTION_CLOSED), 24, closed_y, 0xFFFFFF, 255);
 }
@@ -682,16 +736,20 @@ static void draw_pairing(void)
     } else if (st == PAIR_FAILED) {
         int starts[6], lens[6];
         int n = text_wrap(pair_error(), cw, starts, lens, 6);
-        for (int i = 0; i < n; i++) ds_text_n(cx, ty + i * 14, 0xC00000, pair_error() + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            ds_text_n(cx, ty + i * 14, 0xC00000, pair_error() + starts[i], lens[i]);
     } else {
         const char *intro = "PictoChat asks for a captcha. On your phone or computer, open";
         int starts[3], lens[3];
         int n = text_wrap(intro, cw, starts, lens, 3);
-        for (int i = 0; i < n; i++) ds_text_n(cx, ty + i * 14, 0x303030, intro + starts[i], lens[i]);
+        for (int i = 0; i < n; i++)
+            ds_text_n(cx, ty + i * 14, 0x303030, intro + starts[i], lens[i]);
         ty += n * 14 + 6;
         const char *host = settings.pair;
-        if (!strncmp(host, "https://", 8)) host += 8;
-        else if (!strncmp(host, "http://", 7)) host += 7;
+        if (!strncmp(host, "https://", 8))
+            host += 8;
+        else if (!strncmp(host, "http://", 7))
+            host += 7;
         char where[160];
         snprintf(where, sizeof where, "%s/pictochat", host);
         center(ty, 0x0059F3, where);
@@ -717,7 +775,8 @@ static void draw_pairing(void)
         static int qr_ok;
         if (strcmp(qr_for, pair_url())) {
             snprintf(qr_for, sizeof qr_for, "%s", pair_url());
-            qr_ok = qr_for[0] && qrcodegen_encodeText(qr_for, tmp, qr, qrcodegen_Ecc_LOW, 1, 6, qrcodegen_Mask_AUTO, true);
+            qr_ok =
+                qr_for[0] && qrcodegen_encodeText(qr_for, tmp, qr, qrcodegen_Ecc_LOW, 1, 6, qrcodegen_Mask_AUTO, true);
         }
         if (qr_ok) {
             int size = qrcodegen_getSize(qr), room = 192 - 50;
@@ -739,7 +798,9 @@ static void draw_pairing(void)
 static void draw_connecting(void)
 {
     gfx_fill_alpha(0, 192 + 66, STAGE_W, 60, 0xFFFFFF, 220);
-    const char *text = step == STEP_WIFI ? "Connecting to Wi-Fi..." : step == STEP_UPDATE ? "Checking for updates..." : "Connecting to PictoChat...";
+    const char *text = step == STEP_WIFI     ? "Connecting to Wi-Fi..."
+                       : step == STEP_UPDATE ? "Checking for updates..."
+                                             : "Connecting to PictoChat...";
     spinner_text(192 + 86, text);
     center(192 + 104, 0x707070, "This takes a few seconds.");
 }
@@ -751,7 +812,8 @@ static void draw_update(void)
     int n = text_wrap(update_text, STAGE_W - 40, starts, lens, 8);
     int y = 192 + 60;
     center(y - 26, 0x202020, "Update available");
-    for (int i = 0; i < n; i++, y += 14) ds_text_n(20, y, 0x404040, update_text + starts[i], lens[i]);
+    for (int i = 0; i < n; i++, y += 14)
+        ds_text_n(20, y, 0x404040, update_text + starts[i], lens[i]);
     center(192 + 150, 0x707070, "Tap to continue");
 }
 
@@ -782,20 +844,39 @@ static void draw(void)
     cpuStartTiming(0);
 #endif
     switch (screen) {
-    case SCR_LOADING: draw_loading(); break;
-    case SCR_SETUP: draw_setup(); break;
-    case SCR_NAME: draw_name(); break;
-    case SCR_PAIR: draw_pairing(); break;
-    case SCR_CONNECTING: draw_setup(), draw_connecting(); break;
-    case SCR_UPDATE: draw_setup(), draw_update(); break;
-    case SCR_LOBBY: draw_lobby(top, bottom); break;
-    case SCR_ROOM: draw_room(top, bottom); break;
-    case SCR_CLOSED: draw_closed(); break;
+    case SCR_LOADING:
+        draw_loading();
+        break;
+    case SCR_SETUP:
+        draw_setup();
+        break;
+    case SCR_NAME:
+        draw_name();
+        break;
+    case SCR_PAIR:
+        draw_pairing();
+        break;
+    case SCR_CONNECTING:
+        draw_setup(), draw_connecting();
+        break;
+    case SCR_UPDATE:
+        draw_setup(), draw_update();
+        break;
+    case SCR_LOBBY:
+        draw_lobby(top, bottom);
+        break;
+    case SCR_ROOM:
+        draw_room(top, bottom);
+        break;
+    case SCR_CLOSED:
+        draw_closed();
+        break;
     }
 #ifdef DEBUG_INPUT
     {
         char d[64];
-        snprintf(d, sizeof d, "d%lums s%d f%d rf%d ws%d ev%d", (unsigned long)(cpuEndTiming() / 33514), screen, frame, dbg_rf, (int)ws_state(), dbg_events);
+        snprintf(d, sizeof d, "d%lums s%d f%d rf%d ws%d ev%d", (unsigned long)(cpuEndTiming() / 33514), screen, frame,
+                 dbg_rf, (int)ws_state(), dbg_events);
         gfx_fill(0, 0, 256, 12, 0xFFFFFF);
         ds_text(0, 0, 0xFF0000, d);
     }
@@ -834,7 +915,7 @@ static void autotest(void)
         dbg_rf = room_frames;
         if (room_frames == 100) {
             for (const char *p = "hi there!"; *p; p++) {
-                char ch[2] = { *p, 0 };
+                char ch[2] = {*p, 0};
                 compose_type(ch);
             }
             d_bottom = 1;
@@ -843,7 +924,8 @@ static void autotest(void)
             /* a stroke, a few points per frame like the stylus gives, to try the incremental drawing */
             int i = room_frames - 120;
             if (i == 0) compose_touch(TOUCH_DOWN, 120, 240);
-            for (int k = 1; k <= 8; k++) compose_touch(TOUCH_HELD, 120 + (i * 8 + k) * 3, 240 + ((i * 8 + k) % 6) * 6);
+            for (int k = 1; k <= 8; k++)
+                compose_touch(TOUCH_HELD, 120 + (i * 8 + k) * 3, 240 + ((i * 8 + k) % 6) * 6);
             if (compose_stroking()) d_stroke = 1;
         }
         if (room_frames == 124) {
@@ -941,8 +1023,10 @@ void app_run(void)
 #ifdef DEBUG_INPUT
         if (frame % 20 == 0) d_top = 1;
 #endif
-        if (d_top || d_bottom || d_stroke) draw();
-        else gfx_wait();
+        if (d_top || d_bottom || d_stroke)
+            draw();
+        else
+            gfx_wait();
     }
     pair_cancel();
     chat_disconnect();

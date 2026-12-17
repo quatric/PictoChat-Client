@@ -8,7 +8,7 @@
  * Image x is screen x, and row 0 is the line under the box's top edge; the
  * name tag covers the top left. */
 
-#define DSMSG_W 256
+#define DSMSG_W        256
 #define DSMSG_MAX_ROWS 80
 
 /* The colour a pixel value is drawn in (before dark mode) */

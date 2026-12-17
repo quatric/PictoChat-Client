@@ -33,8 +33,14 @@ static int trace_verify(void *p, mbedtls_x509_crt *crt, int depth, uint32_t *fla
 /* The proof of concept exists to find out where time goes, so count vblanks (1/59.8 s of console time, which in
  * an emulator is not wall-clock time) and print every handshake step as it starts. */
 static volatile unsigned vblanks;
-static void on_vblank(void) { vblanks++; }
-unsigned net_frames(void) { return vblanks; }
+static void on_vblank(void)
+{
+    vblanks++;
+}
+unsigned net_frames(void)
+{
+    return vblanks;
+}
 
 int net_start(char *ip, size_t ip_len)
 {
@@ -68,8 +74,8 @@ static int tls_init(char *err, size_t err_len)
 
     char personal[48];
     snprintf(personal, sizeof personal, "PictoChat-NDS %lld", (long long)time(NULL));
-    int ret = mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy, (const unsigned char *)personal,
-                                    strlen(personal));
+    int ret =
+        mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy, (const unsigned char *)personal, strlen(personal));
     if (!ret) ret = mbedtls_x509_crt_parse(&cas, (const unsigned char *)PICTOCHAT_CA_PEM, sizeof PICTOCHAT_CA_PEM);
     if (ret < 0) {
         snprintf(err, err_len, "Could not start secure connections (%d).", ret);
@@ -99,11 +105,24 @@ typedef struct net_conn conn_t;
 static int parse_url(const char *url, int *tls, char *host, size_t host_len, int *port, const char **path)
 {
     const char *p;
-    if (!strncmp(url, "https://", 8)) { *tls = 1; *port = 443; p = url + 8; }
-    else if (!strncmp(url, "http://", 7)) { *tls = 0; *port = 80; p = url + 7; }
-    else if (!strncmp(url, "wss://", 6)) { *tls = 1; *port = 443; p = url + 6; }
-    else if (!strncmp(url, "ws://", 5)) { *tls = 0; *port = 80; p = url + 5; }
-    else return -1;
+    if (!strncmp(url, "https://", 8)) {
+        *tls = 1;
+        *port = 443;
+        p = url + 8;
+    } else if (!strncmp(url, "http://", 7)) {
+        *tls = 0;
+        *port = 80;
+        p = url + 7;
+    } else if (!strncmp(url, "wss://", 6)) {
+        *tls = 1;
+        *port = 443;
+        p = url + 6;
+    } else if (!strncmp(url, "ws://", 5)) {
+        *tls = 0;
+        *port = 80;
+        p = url + 5;
+    } else
+        return -1;
     const char *end = p + strcspn(p, ":/");
     if ((size_t)(end - p) >= host_len || end == p) return -1;
     memcpy(host, p, end - p);
@@ -195,12 +214,14 @@ static int conn_open(conn_t *c, int tls, const char *host, int port, char *err, 
             if (ret == 0) continue;
             if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE) continue;
             if (ret == MBEDTLS_ERR_X509_CERT_VERIFY_FAILED)
-                snprintf(err, err_len, "The server's certificate could not be verified (is the console's clock right?).");
+                snprintf(err, err_len,
+                         "The server's certificate could not be verified (is the console's clock right?).");
             else
                 snprintf(err, err_len, "The secure connection failed (-0x%04X).", (unsigned)-ret);
             goto fail;
         }
-        snprintf(c->info, sizeof c->info, "%s %s", mbedtls_ssl_get_version(&c->ssl), mbedtls_ssl_get_ciphersuite(&c->ssl));
+        snprintf(c->info, sizeof c->info, "%s %s", mbedtls_ssl_get_version(&c->ssl),
+                 mbedtls_ssl_get_ciphersuite(&c->ssl));
     } else {
         snprintf(c->info, sizeof c->info, "plain");
     }
@@ -245,7 +266,8 @@ int net_conn_write(net_conn *c, const void *data, size_t len)
 int net_conn_read(net_conn *c, void *buf, size_t len)
 {
     for (;;) {
-        int ret = c->tls ? mbedtls_ssl_read(&c->ssl, buf, len) : mbedtls_net_recv_timeout(&c->net, buf, len, TIMEOUT_MS);
+        int ret =
+            c->tls ? mbedtls_ssl_read(&c->ssl, buf, len) : mbedtls_net_recv_timeout(&c->net, buf, len, TIMEOUT_MS);
         if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE) continue;
         if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY || ret == 0) return 0;
         return ret;
@@ -273,7 +295,10 @@ void net_conn_close(net_conn *c)
     free(c);
 }
 
-const char *net_conn_info(net_conn *c) { return c->info; }
+const char *net_conn_info(net_conn *c)
+{
+    return c->info;
+}
 
 /* ── HTTP ────────────────────────────────────────────────────────────────── */
 
@@ -363,9 +388,12 @@ static int http_read(net_conn *c, http_response *res, int *close_after)
             }
             res->status = atoi(buf + 9);
             for (char *line = strstr(buf, "\r\n"); line && line < sep + 2; line = strstr(line + 2, "\r\n")) {
-                if (!strncasecmp(line + 2, "Content-Length:", 15)) content_len = atol(line + 17);
-                else if (!strncasecmp(line + 2, "Transfer-Encoding:", 18) && strstr(line + 20, "chunked")) chunked = 1;
-                else if (!strncasecmp(line + 2, "Connection:", 11) && has_close(line + 13)) *close_after = 1;
+                if (!strncasecmp(line + 2, "Content-Length:", 15))
+                    content_len = atol(line + 17);
+                else if (!strncasecmp(line + 2, "Transfer-Encoding:", 18) && strstr(line + 20, "chunked"))
+                    chunked = 1;
+                else if (!strncasecmp(line + 2, "Connection:", 11) && has_close(line + 13))
+                    *close_after = 1;
             }
             if (res->status == 204 || res->status == 304) content_len = 0;
         }

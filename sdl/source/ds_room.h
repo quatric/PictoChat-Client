@@ -12,5 +12,5 @@ void ds_room_stop(void);
 int ds_room_active(void);
 int ds_room_used(void);
 
-int ds_room_poll(chat_event *ev);   /* like chat_poll */
+int ds_room_poll(chat_event *ev); /* like chat_poll */
 void ds_room_send(const pc_msg *msg);

@@ -12,11 +12,11 @@
 enum { VIEW_BOTH, VIEW_BOTTOM, VIEW_TOP };
 
 void stage_init(void);
-void stage_set_view(int view);   /* both screens, or one of them zoomed in */
+void stage_set_view(int view); /* both screens, or one of them zoomed in */
 int stage_view(void);
 void stage_begin(void);
 void stage_end(void);
-void stage_present(void);           /* scale into the canvas on the CPU (for overlays) */
+void stage_present(void); /* scale into the canvas on the CPU (for overlays) */
 const u32 *stage_pixels(int *rows);
 /* Where the stage sits on the TV canvas */
 void stage_rect(int *x, int *y, int *w, int *h);
@@ -36,8 +36,12 @@ void stage_line(float x0, float y0, float x1, float y1, int width, u32 color);
  * colours. Colours pict.chat passes through darkIt() go through dk(). */
 void stage_set_dark(int on);
 int stage_dark(void);
-void stage_flip(int on);          /* hue-flip the sprites drawn from now on */
-static inline u32 dk(u32 c) { extern int stage_dark_on; return stage_dark_on ? c ^ 0xFFFFFF : c; }
+void stage_flip(int on); /* hue-flip the sprites drawn from now on */
+static inline u32 dk(u32 c)
+{
+    extern int stage_dark_on;
+    return stage_dark_on ? c ^ 0xFFFFFF : c;
+}
 
-u32 brighten(u32 color, int percent);   /* pict.chat's increase_brightness */
-u32 rainbow(int degrees);                /* hsl(deg, 100%, 50%) */
+u32 brighten(u32 color, int percent); /* pict.chat's increase_brightness */
+u32 rainbow(int degrees);             /* hsl(deg, 100%, 50%) */

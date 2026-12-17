@@ -11,8 +11,8 @@
 
 typedef struct image {
     int w, h;
-    u16 *px;         /* BGR555, bit 15 set for opaque pixels, 0 for transparent ones */
-    u8 *row_kind;    /* per row: 0 transparent, 1 opaque, 2 mixed (made when first needed) */
+    u16 *px;      /* BGR555, bit 15 set for opaque pixels, 0 for transparent ones */
+    u8 *row_kind; /* per row: 0 transparent, 1 opaque, 2 mixed (made when first needed) */
     size_t bytes;
 } image_t;
 
@@ -45,8 +45,14 @@ extern int stage_dark_on;
 void stage_set_dark(int on);
 void stage_flip(int on);
 void gfx_set_invert(int on);
-static inline int stage_dark(void) { return stage_dark_on; }
-static inline u32 dk(u32 c) { return stage_dark_on ? c ^ 0xFFFFFF : c; }
+static inline int stage_dark(void)
+{
+    return stage_dark_on;
+}
+static inline u32 dk(u32 c)
+{
+    return stage_dark_on ? c ^ 0xFFFFFF : c;
+}
 
-u32 brighten(u32 color, int percent);   /* pict.chat's increase_brightness */
-u32 rainbow(int degrees);                /* hsl(deg, 100%, 50%) */
+u32 brighten(u32 color, int percent); /* pict.chat's increase_brightness */
+u32 rainbow(int degrees);             /* hsl(deg, 100%, 50%) */

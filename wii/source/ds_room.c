@@ -13,12 +13,12 @@
 #include "settings.h"
 #include "wd.h"
 
-#define STACKSIZE 0x8000
+#define STACKSIZE        0x8000
 #define SEND_INTERVAL_US 4000
 /* Bytes 6-7 of the MP send config: each child's reply slot per MP cycle.
  * An AWC child sends up to 192 bytes. */
 #define CHILD_REPLY_SIZE 0xC8
-#define EVENT_QUEUE 32
+#define EVENT_QUEUE      32
 
 /* The DS colours in the order of PictoChat's profile, as pict.chat's swatches */
 static const u32 DS_COLORS[16] = {
@@ -53,7 +53,7 @@ static u8 recv_buf[0x2000] __attribute__((aligned(32)));
 static u8 beacon_stack[STACKSIZE], recv_stack[STACKSIZE], notify_stack[STACKSIZE], send_stack[STACKSIZE];
 static lwp_t beacon_thread, recv_thread, notify_thread, send_thread;
 static volatile int running;
-static volatile int threads_alive;  /* the receive and notification threads can outlive a stop */
+static volatile int threads_alive; /* the receive and notification threads can outlive a stop */
 static int active, used;
 static s32 lock_id = -1;
 static int room_index;
@@ -63,7 +63,10 @@ static mutex_t ev_lock = LWP_MUTEX_NULL;
 static chat_event events[EVENT_QUEUE];
 static int ev_rd, ev_wr;
 
-static inline u16 get16(const u8 *p) { return p[0] | (p[1] << 8); }
+static inline u16 get16(const u8 *p)
+{
+    return p[0] | (p[1] << 8);
+}
 
 static void seq_path(char *out, int len)
 {
@@ -82,7 +85,7 @@ static chat_event *ev_begin(chat_event_type type)
     chat_event *ev = &events[ev_wr % EVENT_QUEUE];
     memset(ev, 0, sizeof *ev);
     ev->type = type;
-    return ev;  /* locked until ev_end */
+    return ev; /* locked until ev_end */
 }
 
 static void ev_end(void)
@@ -179,7 +182,8 @@ static void *beacon_main(void *arg)
 {
     WD_ChangeBeacon((u16)(ticks_to_microsecs(gettick()) / 64), (u8 *)&beacon, 0x20);
     WD_SetLinkState(1);
-    for (int i = 0; i < 500 && WD_GetLinkState() == 0; i++) usleep(1000);
+    for (int i = 0; i < 500 && WD_GetLinkState() == 0; i++)
+        usleep(1000);
     while (running) {
         /* a DS picks a pseudo parent (nobody here yet) or a real one from this */
         u8 children = awc_child_count();
@@ -189,7 +193,8 @@ static void *beacon_main(void *arg)
         usleep(200 * 1000);
     }
     WD_SetLinkState(0);
-    for (int i = 0; i < 500 && WD_GetLinkState() == 1; i++) usleep(1000);
+    for (int i = 0; i < 500 && WD_GetLinkState() == 1; i++)
+        usleep(1000);
     return arg;
 }
 
@@ -222,8 +227,10 @@ static void *notify_main(void *arg)
         s32 type;
         memcpy(&type, note, 4);
         u16 aid = note[0xE] << 8 | note[0xF];
-        if (type == 0 && aid) awc_on_connect(aid, note + 8);
-        else if (type == 1 && aid) awc_on_disconnect(aid);
+        if (type == 0 && aid)
+            awc_on_connect(aid, note + 8);
+        else if (type == 1 && aid)
+            awc_on_disconnect(aid);
     }
     threads_alive--;
     return arg;
@@ -252,12 +259,13 @@ static void *send_main(void *arg)
 static void utf16(u16 *out, int n, const char *s)
 {
     memset(out, 0, n * sizeof *out);
-    for (int i = 0; i < n && s && s[i]; i++) out[i] = (u8)s[i];
+    for (int i = 0; i < n && s && s[i]; i++)
+        out[i] = (u8)s[i];
 }
 
 int ds_room_start(int room, const char *name, int color_index, char *why, int why_len)
 {
-    static const u8 channels[4] = { 1, 7, 13, 7 };
+    static const u8 channels[4] = {1, 7, 13, 7};
     if (active) return 0;
     if (threads_alive) {
         snprintf(why, why_len, "The last DS room is still closing. Please restart PictoChat.");
@@ -293,7 +301,7 @@ int ds_room_start(int room, const char *name, int color_index, char *why, int wh
     WDInfo info __attribute__((aligned(32)));
     memset(&info, 0, sizeof info);
     WD_GetInfo(&info);
-    awc_callbacks cb = { on_message, on_left };
+    awc_callbacks cb = {on_message, on_left};
     awc_init(info.MAC, &cb);
     u16 uname[10], comment[26];
     utf16(uname, 10, name);
@@ -366,11 +374,18 @@ void ds_room_stop(void)
 
     /* whatever the UI didn't take yet */
     chat_event ev;
-    while (ds_room_poll(&ev)) pc_msg_free(&ev.msg);
+    while (ds_room_poll(&ev))
+        pc_msg_free(&ev.msg);
 }
 
-int ds_room_active(void) { return active; }
-int ds_room_used(void) { return used; }
+int ds_room_active(void)
+{
+    return active;
+}
+int ds_room_used(void)
+{
+    return used;
+}
 
 void ds_room_send(const pc_msg *msg)
 {
@@ -385,7 +400,8 @@ void ds_room_send(const pc_msg *msg)
     while (rows > 0) {
         const u8 *row = pixels + (rows - 1) * DSMSG_W;
         int c = 0;
-        while (c < DSMSG_W && !row[c]) c++;
+        while (c < DSMSG_W && !row[c])
+            c++;
         if (c < DSMSG_W) break;
         rows--;
     }

@@ -22,11 +22,14 @@ static u32 held_mask;
 static char typed[256];
 int autotest_quit;
 
-typedef struct { const char *name; u32 bit; } btn_t;
+typedef struct {
+    const char *name;
+    u32 bit;
+} btn_t;
 static const btn_t BTNS[] = {
-    { "A", BTN_A }, { "B", BTN_B }, { "X", BTN_X }, { "Y", BTN_Y }, { "L", BTN_L }, { "R", BTN_R },
-    { "START", BTN_START }, { "SELECT", BTN_SELECT }, { "UP", BTN_UP }, { "DOWN", BTN_DOWN },
-    { "LEFT", BTN_LEFT }, { "RIGHT", BTN_RIGHT },
+    {"A", BTN_A},   {"B", BTN_B},       {"X", BTN_X},         {"Y", BTN_Y},
+    {"L", BTN_L},   {"R", BTN_R},       {"START", BTN_START}, {"SELECT", BTN_SELECT},
+    {"UP", BTN_UP}, {"DOWN", BTN_DOWN}, {"LEFT", BTN_LEFT},   {"RIGHT", BTN_RIGHT},
 };
 
 static u32 button(const char *name)

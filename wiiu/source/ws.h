@@ -9,6 +9,6 @@ typedef enum { WS_IDLE, WS_CONNECTING, WS_OPEN, WS_CLOSED } ws_state_t;
 void ws_open(const char *url, const char *origin);
 void ws_close(void);
 ws_state_t ws_state(void);
-const char *ws_error(void);       /* why the connection closed, for the user */
-int ws_send(const char *text);    /* queue a text frame; -1 when not open */
-char *ws_recv(void);              /* next text message (malloc'd), or NULL */
+const char *ws_error(void);    /* why the connection closed, for the user */
+int ws_send(const char *text); /* queue a text frame; -1 when not open */
+char *ws_recv(void);           /* next text message (malloc'd), or NULL */

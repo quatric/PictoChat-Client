@@ -36,8 +36,14 @@ int input_key(key_event *ev)
 }
 
 /* With a touch screen the DS keyboards on the bottom screen are the keyboard */
-int input_keyboard_connected(void) { return !SDL_HasScreenKeyboardSupport(); }
-int input_quit_requested(void) { return quit_requested; }
+int input_keyboard_connected(void)
+{
+    return !SDL_HasScreenKeyboardSupport();
+}
+int input_quit_requested(void)
+{
+    return quit_requested;
+}
 
 void input_init(void)
 {
@@ -51,20 +57,35 @@ void input_set_canvas(int width, int height)
     canvas_h = height;
 }
 
-void input_set_gamepad_turn(int degrees) { (void)degrees; /* one screen, never turned */ }
+void input_set_gamepad_turn(int degrees)
+{
+    (void)degrees; /* one screen, never turned */
+}
 
-void input_shutdown(void) { SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER); }
+void input_shutdown(void)
+{
+    SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
+}
 
 /* Controllers in the Switch's layout: A, B, X = 2, Y = 1, Start/shoulders = +, Back = Home */
 static u32 pad_buttons(SDL_GameController *c)
 {
-    static const struct { SDL_GameControllerButton b; u32 btn; } map[] = {
-        { SDL_CONTROLLER_BUTTON_A, BTN_A },           { SDL_CONTROLLER_BUTTON_B, BTN_B },
-        { SDL_CONTROLLER_BUTTON_X, BTN_2 },           { SDL_CONTROLLER_BUTTON_Y, BTN_1 },
-        { SDL_CONTROLLER_BUTTON_START, BTN_PLUS },    { SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, BTN_PLUS },
-        { SDL_CONTROLLER_BUTTON_LEFTSHOULDER, BTN_MINUS }, { SDL_CONTROLLER_BUTTON_BACK, BTN_HOME },
-        { SDL_CONTROLLER_BUTTON_DPAD_UP, BTN_UP },    { SDL_CONTROLLER_BUTTON_DPAD_DOWN, BTN_DOWN },
-        { SDL_CONTROLLER_BUTTON_DPAD_LEFT, BTN_LEFT }, { SDL_CONTROLLER_BUTTON_DPAD_RIGHT, BTN_RIGHT },
+    static const struct {
+        SDL_GameControllerButton b;
+        u32 btn;
+    } map[] = {
+        {SDL_CONTROLLER_BUTTON_A, BTN_A},
+        {SDL_CONTROLLER_BUTTON_B, BTN_B},
+        {SDL_CONTROLLER_BUTTON_X, BTN_2},
+        {SDL_CONTROLLER_BUTTON_Y, BTN_1},
+        {SDL_CONTROLLER_BUTTON_START, BTN_PLUS},
+        {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, BTN_PLUS},
+        {SDL_CONTROLLER_BUTTON_LEFTSHOULDER, BTN_MINUS},
+        {SDL_CONTROLLER_BUTTON_BACK, BTN_HOME},
+        {SDL_CONTROLLER_BUTTON_DPAD_UP, BTN_UP},
+        {SDL_CONTROLLER_BUTTON_DPAD_DOWN, BTN_DOWN},
+        {SDL_CONTROLLER_BUTTON_DPAD_LEFT, BTN_LEFT},
+        {SDL_CONTROLLER_BUTTON_DPAD_RIGHT, BTN_RIGHT},
     };
     u32 out = 0;
     for (size_t i = 0; i < sizeof map / sizeof map[0]; i++)
@@ -88,8 +109,12 @@ void input_poll(input_t *in)
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
-        case SDL_QUIT: quit_requested = 1; break;
-        case SDL_CONTROLLERDEVICEADDED: SDL_GameControllerOpen(e.cdevice.which); break;
+        case SDL_QUIT:
+            quit_requested = 1;
+            break;
+        case SDL_CONTROLLERDEVICEADDED:
+            SDL_GameControllerOpen(e.cdevice.which);
+            break;
         case SDL_CONTROLLERDEVICEREMOVED: {
             SDL_GameController *c = SDL_GameControllerFromInstanceID(e.cdevice.which);
             if (c) SDL_GameControllerClose(c);
@@ -118,14 +143,16 @@ void input_poll(input_t *in)
             int ctrl = (e.key.keysym.mod & (KMOD_CTRL | KMOD_GUI)) != 0;
             if (sc == SDL_SCANCODE_AC_BACK) sc = SDL_SCANCODE_ESCAPE; /* Android's Back button */
             /* letters and digits arrive as text; send the rest (Enter, arrows, ...) by code */
-            if (ctrl || sc >= SDL_SCANCODE_RETURN) push_key((u8)(sc < 256 ? sc : 0), 0, (e.key.keysym.mod & KMOD_SHIFT) != 0, ctrl);
+            if (ctrl || sc >= SDL_SCANCODE_RETURN)
+                push_key((u8)(sc < 256 ? sc : 0), 0, (e.key.keysym.mod & KMOD_SHIFT) != 0, ctrl);
             break;
         }
         }
     }
 
     for (int i = 0, n = SDL_NumJoysticks(); i < n; i++) {
-        SDL_GameController *c = SDL_IsGameController(i) ? SDL_GameControllerFromInstanceID(SDL_JoystickGetDeviceInstanceID(i)) : NULL;
+        SDL_GameController *c =
+            SDL_IsGameController(i) ? SDL_GameControllerFromInstanceID(SDL_JoystickGetDeviceInstanceID(i)) : NULL;
         if (c) held |= pad_buttons(c);
     }
     down = held & ~prev_held;
@@ -144,8 +171,10 @@ void input_poll(input_t *in)
     /* Directions: a new press fires at once, then repeats while held. */
     u32 dirs = held & BTN_DIRS;
     u32 fresh = (dirs & ~prev_dirs) | (down & BTN_DIRS);
-    if (dirs && dirs == prev_dirs) dir_frames++;
-    else dir_frames = 0;
+    if (dirs && dirs == prev_dirs)
+        dir_frames++;
+    else
+        dir_frames = 0;
     if (dir_frames >= REPEAT_DELAY && (dir_frames - REPEAT_DELAY) % REPEAT_RATE == 0) fresh |= dirs;
     prev_dirs = dirs;
 

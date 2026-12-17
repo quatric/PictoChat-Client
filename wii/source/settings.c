@@ -10,7 +10,8 @@ char app_dir[128] = "sd:/apps/PictoChat";
 static void trim_slash(char *s)
 {
     size_t n = strlen(s);
-    while (n && s[n - 1] == '/') s[--n] = 0;
+    while (n && s[n - 1] == '/')
+        s[--n] = 0;
 }
 
 void settings_load(const char *argv0)
@@ -36,14 +37,22 @@ void settings_load(const char *argv0)
         if (!eq) continue;
         *eq = 0;
         const char *v = eq + 1;
-        if (!strcmp(line, "name")) snprintf(settings.name, sizeof settings.name, "%s", v);
-        else if (!strcmp(line, "color") && *v) settings.color = strtoul(v[0] == '#' ? v + 1 : v, NULL, 16) & 0xFFFFFF;
-        else if (!strcmp(line, "chat") && *v) snprintf(settings.chat, sizeof settings.chat, "%s", v);
-        else if (!strcmp(line, "site") && *v) snprintf(settings.site, sizeof settings.site, "%s", v);
-        else if (!strcmp(line, "pair") && *v) snprintf(settings.pair, sizeof settings.pair, "%s", v);
-        else if (!strcmp(line, "captcha")) settings.captcha = atoi(v) != 0;
-        else if (!strcmp(line, "volume")) settings.volume = atoi(v);
-        else if (!strcmp(line, "dark")) settings.dark = atoi(v) != 0;
+        if (!strcmp(line, "name"))
+            snprintf(settings.name, sizeof settings.name, "%s", v);
+        else if (!strcmp(line, "color") && *v)
+            settings.color = strtoul(v[0] == '#' ? v + 1 : v, NULL, 16) & 0xFFFFFF;
+        else if (!strcmp(line, "chat") && *v)
+            snprintf(settings.chat, sizeof settings.chat, "%s", v);
+        else if (!strcmp(line, "site") && *v)
+            snprintf(settings.site, sizeof settings.site, "%s", v);
+        else if (!strcmp(line, "pair") && *v)
+            snprintf(settings.pair, sizeof settings.pair, "%s", v);
+        else if (!strcmp(line, "captcha"))
+            settings.captcha = atoi(v) != 0;
+        else if (!strcmp(line, "volume"))
+            settings.volume = atoi(v);
+        else if (!strcmp(line, "dark"))
+            settings.dark = atoi(v) != 0;
     }
     fclose(f);
     trim_slash(settings.site);
@@ -58,7 +67,8 @@ void settings_save(void)
     snprintf(path, sizeof path, "%s/settings.txt", app_dir);
     FILE *f = fopen(path, "w");
     if (!f) return;
-    fprintf(f, "name=%s\ncolor=#%06x\nvolume=%d\n", settings.name, (unsigned)settings.color & 0xFFFFFF, settings.volume);
+    fprintf(f, "name=%s\ncolor=#%06x\nvolume=%d\n", settings.name, (unsigned)settings.color & 0xFFFFFF,
+            settings.volume);
     if (strcmp(settings.chat, DEFAULT_CHAT)) fprintf(f, "chat=%s\n", settings.chat);
     if (strcmp(settings.site, DEFAULT_SITE)) fprintf(f, "site=%s\n", settings.site);
     if (strcmp(settings.pair, DEFAULT_PAIR)) fprintf(f, "pair=%s\n", settings.pair);

@@ -6,15 +6,15 @@
  * canvas chosen with gfx_target (or the DS stage, see stage.h). */
 
 enum { SCREEN_TOP, SCREEN_BOTTOM };
-#define TOP_W 400
+#define TOP_W    400
 #define BOTTOM_W 320
 #define SCREEN_H 240
 
 typedef struct image {
     int w, h;
     u32 *px;
-    u32 *flipped;  /* the hue-flipped copy for dark mode, made when first needed */
-    u8 *row_kind;  /* per row: 0 transparent, 1 opaque, 2 mixed (made when first needed) */
+    u32 *flipped; /* the hue-flipped copy for dark mode, made when first needed */
+    u8 *row_kind; /* per row: 0 transparent, 1 opaque, 2 mixed (made when first needed) */
 } image_t;
 
 extern int SW, SH;
@@ -26,7 +26,7 @@ void gfx_target(int screen);         /* SCREEN_TOP or SCREEN_BOTTOM */
 void gfx_canvas_changed(int screen); /* call after drawing into a canvas */
 /* The DS stage (256x384) shown over the canvases this frame, scaled by the GPU; NULL for none */
 void gfx_stage(const u32 *px, int invert);
-void gfx_present(void);              /* draw both screens and wait for the next frame */
+void gfx_present(void); /* draw both screens and wait for the next frame */
 
 /* gfx_clip pushes a clip rectangle (nested inside the current one); gfx_noclip pops it */
 void gfx_clip(int x, int y, int w, int h);

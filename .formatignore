@@ -1,0 +1,9 @@
+# Paths (directories or files) that the C formatter must leave alone.
+# Third-party, generated and Objective-C code is kept byte-for-byte.
+3ds/source/keys.h
+nds/source/fontdata.h
+nds/source/keys.h
+sdl/source/keys.h
+switch/source/keys.h
+wii/source/keys.h
+wiiu/source/keys.h

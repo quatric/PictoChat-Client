@@ -5,17 +5,61 @@
 #include "assets.h"
 
 static const char *const FILES[IMG_COUNT] = {
-    "background", "bottom_screen", "intro_bg", "logo", "drawui", "choose", "choose_mask",
-    "box_bg1", "box_bg2", "box_bg3", "box_bg4", "box_bg5",
-    "box_lines1", "box_lines2", "box_lines3", "box_lines4", "box_lines5",
-    "box_outline1", "box_outline2", "box_outline3", "box_outline4", "box_outline5",
-    "box_lines", "opening_message",
-    "enter_room_a", "enter_room_b", "enter_room_c", "enter_room_d", "enter_room_e",
-    "leave_room_a", "leave_room_b", "leave_room_c", "leave_room_d", "leave_room_e",
-    "letter_room_a", "letter_room_b", "letter_room_c", "letter_room_d", "letter_room_e",
-    "room_a", "room_b", "room_c", "room_d", "room_e",
-    "scroll", "shift", "caps", "accents", "symbols", "japanese", "japanese2", "emojis",
-    "connection", "connection_bad", "connection_closed",
+    "background",
+    "bottom_screen",
+    "intro_bg",
+    "logo",
+    "drawui",
+    "choose",
+    "choose_mask",
+    "box_bg1",
+    "box_bg2",
+    "box_bg3",
+    "box_bg4",
+    "box_bg5",
+    "box_lines1",
+    "box_lines2",
+    "box_lines3",
+    "box_lines4",
+    "box_lines5",
+    "box_outline1",
+    "box_outline2",
+    "box_outline3",
+    "box_outline4",
+    "box_outline5",
+    "box_lines",
+    "opening_message",
+    "enter_room_a",
+    "enter_room_b",
+    "enter_room_c",
+    "enter_room_d",
+    "enter_room_e",
+    "leave_room_a",
+    "leave_room_b",
+    "leave_room_c",
+    "leave_room_d",
+    "leave_room_e",
+    "letter_room_a",
+    "letter_room_b",
+    "letter_room_c",
+    "letter_room_d",
+    "letter_room_e",
+    "room_a",
+    "room_b",
+    "room_c",
+    "room_d",
+    "room_e",
+    "scroll",
+    "shift",
+    "caps",
+    "accents",
+    "symbols",
+    "japanese",
+    "japanese2",
+    "emojis",
+    "connection",
+    "connection_bad",
+    "connection_closed",
 };
 
 /* Pictures stay in memory up to this much, then the ones not drawn recently go. */
@@ -33,7 +77,10 @@ int assets_init(void)
     return ready ? 0 : -1;
 }
 
-void assets_tick(void) { clock_ticks++; }
+void assets_tick(void)
+{
+    clock_ticks++;
+}
 
 static void drop(int id)
 {
@@ -68,10 +115,12 @@ static image_t *load(int id)
         return NULL;
     }
     size_t bytes = (size_t)hdr[0] * hdr[1] * 2;
-    while (loaded_bytes + bytes > BUDGET && drop_oldest()) {}
+    while (loaded_bytes + bytes > BUDGET && drop_oldest()) {
+    }
     image_t *im = calloc(1, sizeof *im);
     u16 *px = im ? malloc(bytes) : NULL;
-    while (!px && drop_oldest()) px = malloc(bytes);
+    while (!px && drop_oldest())
+        px = malloc(bytes);
     if (!px || fread(px, 1, bytes, f) != bytes) {
         free(px);
         free(im);

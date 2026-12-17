@@ -50,7 +50,10 @@ void sound_init(void)
     if (dev) SDL_PauseAudioDevice(dev, 0);
 }
 
-void sound_volume(int v) { volume = v < 0 ? 0 : v > 255 ? 255 : v; }
+void sound_volume(int v)
+{
+    volume = v < 0 ? 0 : v > 255 ? 255 : v;
+}
 
 void sound_play(int id)
 {

@@ -38,9 +38,18 @@ static int view, src_y, src_h;
 int stage_dark_on;
 static int flip;
 
-void stage_set_dark(int on) { stage_dark_on = on; }
-int stage_dark(void) { return stage_dark_on; }
-void stage_flip(int on) { flip = on; }
+void stage_set_dark(int on)
+{
+    stage_dark_on = on;
+}
+int stage_dark(void)
+{
+    return stage_dark_on;
+}
+void stage_flip(int on)
+{
+    flip = on;
+}
 
 /* PIXI's ColorMatrixFilter.hue(180): every channel becomes 2/3 of the sum minus itself */
 static inline u32 hue_flip(u32 c)
@@ -84,7 +93,10 @@ void stage_set_view(int v)
     scale_table(src_h, out_h, row_index, row_weight);
 }
 
-int stage_view(void) { return view; }
+int stage_view(void)
+{
+    return view;
+}
 
 void stage_init(void)
 {
@@ -132,7 +144,11 @@ void stage_present(void)
 }
 
 /* the rows the current view shows */
-const u32 *stage_pixels(int *rows) { *rows = src_h; return stage_px + src_y * STAGE_W; }
+const u32 *stage_pixels(int *rows)
+{
+    *rows = src_h;
+    return stage_px + src_y * STAGE_W;
+}
 
 void stage_rect(int *x, int *y, int *w, int *h)
 {
@@ -249,7 +265,7 @@ u32 rainbow(int h)
     /* hsl2rgb2dec(h, 1, 0.5) from pict.chat */
     float l = 0.5f, a = 0.5f;
     u32 out = 0;
-    const int ns[3] = { 0, 8, 4 };
+    const int ns[3] = {0, 8, 4};
     for (int c = 0; c < 3; c++) {
         float k = fmodf(ns[c] + h / 30.0f, 12.0f);
         float v = fmaxf(fminf(fminf(k - 3, 9 - k), 1), -1);

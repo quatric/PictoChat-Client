@@ -23,11 +23,15 @@ static u32 stick_dirs(float x, float y, float threshold)
 {
     u32 out = 0;
     if (fabsf(x) > fabsf(y)) {
-        if (x > threshold) out |= BTN_RIGHT;
-        else if (x < -threshold) out |= BTN_LEFT;
+        if (x > threshold)
+            out |= BTN_RIGHT;
+        else if (x < -threshold)
+            out |= BTN_LEFT;
     } else {
-        if (y > threshold) out |= BTN_UP;
-        else if (y < -threshold) out |= BTN_DOWN;
+        if (y > threshold)
+            out |= BTN_UP;
+        else if (y < -threshold)
+            out |= BTN_DOWN;
     }
     return out;
 }
@@ -40,16 +44,11 @@ static u32 left_stick_dirs(void)
     const char *src;
     float mag = INPUT_Stick(INPUT_STICK_LEFT, &x, &y, &src);
 
-    if (!strcmp(src, "Nunchuk") || !strcmp(src, "Classic"))
-        return mag < 0.55f ? 0 : stick_dirs(x, y, 0.40f);
-    if (!strcmp(src, "GameCube"))
-        return stick_dirs(x, y, 45.0f / 70.0f);
-    if (!strcmp(src, "Wii U Pro"))
-        return stick_dirs(x, y, 400.0f / 900.0f);
-    if (!strcmp(src, "GamePad"))
-        return stick_dirs(x, y, 50.0f / 900.0f);
-    if (!strcmp(src, "DualShock 3"))
-        return stick_dirs(x, y, 60.0f / 110.0f);
+    if (!strcmp(src, "Nunchuk") || !strcmp(src, "Classic")) return mag < 0.55f ? 0 : stick_dirs(x, y, 0.40f);
+    if (!strcmp(src, "GameCube")) return stick_dirs(x, y, 45.0f / 70.0f);
+    if (!strcmp(src, "Wii U Pro")) return stick_dirs(x, y, 400.0f / 900.0f);
+    if (!strcmp(src, "GamePad")) return stick_dirs(x, y, 50.0f / 900.0f);
+    if (!strcmp(src, "DualShock 3")) return stick_dirs(x, y, 60.0f / 110.0f);
     return 0;
 }
 
@@ -157,7 +156,8 @@ void input_shutdown(void)
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+        WPAD_Disconnect(ch);
     usleep(300000);
     INPUT_Shutdown();
 }
@@ -173,14 +173,18 @@ void input_poll(input_t *in)
 
     u32 wheel_dirs = 0;
     INPUT_MouseDelta(&dx, &dy, &wheel);
-    if (wheel > 0) wheel_dirs = BTN_DOWN;
-    else if (wheel < 0) wheel_dirs = BTN_UP;
+    if (wheel > 0)
+        wheel_dirs = BTN_DOWN;
+    else if (wheel < 0)
+        wheel_dirs = BTN_UP;
 
     /* Directions: a new press fires at once, then repeats while held. */
     u32 dirs = held & BTN_DIRS;
     u32 fresh = (dirs & ~prev_dirs) | (down & BTN_DIRS);
-    if (dirs && dirs == prev_dirs) dir_frames++;
-    else dir_frames = 0;
+    if (dirs && dirs == prev_dirs)
+        dir_frames++;
+    else
+        dir_frames = 0;
     if (dir_frames >= REPEAT_DELAY && (dir_frames - REPEAT_DELAY) % REPEAT_RATE == 0) fresh |= dirs;
     prev_dirs = dirs;
 

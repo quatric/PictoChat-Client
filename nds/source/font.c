@@ -31,7 +31,8 @@ int utf8_prev(const char *s, int pos)
 {
     if (pos <= 0) return 0;
     pos--;
-    while (pos > 0 && ((unsigned char)s[pos] & 0xC0) == 0x80) pos--;
+    while (pos > 0 && ((unsigned char)s[pos] & 0xC0) == 0x80)
+        pos--;
     return pos;
 }
 
@@ -65,8 +66,10 @@ static const ds_glyph_t *glyph(u32 cp)
     while (lo <= hi) {
         int mid = (lo + hi) / 2;
         if (DS_GLYPHS[mid].cp == cp) return &DS_GLYPHS[mid];
-        if (DS_GLYPHS[mid].cp < cp) lo = mid + 1;
-        else hi = mid - 1;
+        if (DS_GLYPHS[mid].cp < cp)
+            lo = mid + 1;
+        else
+            hi = mid - 1;
     }
     return NULL;
 }
@@ -91,7 +94,10 @@ int ds_text_n(int x, int y, u32 color, const char *s, int bytes)
     return x;
 }
 
-int ds_text(int x, int y, u32 color, const char *s) { return ds_text_n(x, y, color, s, strlen(s)); }
+int ds_text(int x, int y, u32 color, const char *s)
+{
+    return ds_text_n(x, y, color, s, strlen(s));
+}
 
 int ds_width_n(const char *s, int bytes)
 {
@@ -104,7 +110,10 @@ int ds_width_n(const char *s, int bytes)
     return w;
 }
 
-int ds_width(const char *s) { return ds_width_n(s, strlen(s)); }
+int ds_width(const char *s)
+{
+    return ds_width_n(s, strlen(s));
+}
 
 int text_wrap(const char *s, int max_w, int *starts, int *lens, int max_lines)
 {

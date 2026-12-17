@@ -24,7 +24,10 @@ void chat_disconnect(void)
     opened = 0;
 }
 
-int chat_connected(void) { return ws_state() == WS_OPEN; }
+int chat_connected(void)
+{
+    return ws_state() == WS_OPEN;
+}
 
 static void send_json(cJSON *obj)
 {
@@ -100,7 +103,8 @@ void chat_send(const pc_msg *m)
 
 void pc_msg_free(pc_msg *m)
 {
-    for (int i = 0; i < m->ntbs; i++) free(m->tbs[i].text);
+    for (int i = 0; i < m->ntbs; i++)
+        free(m->tbs[i].text);
     free(m->tbs);
     free(m->ops);
     memset(m, 0, sizeof *m);
@@ -127,17 +131,20 @@ void pc_ops_cleanup(pc_op *ops, int *count)
         int t = ops[i].type;
         int size = t == OP_BIG || t == OP_SMALL, ink = t == OP_PEN || t == OP_ERASER || t == OP_RAINBOW;
         if (size && i + 1 < n && (ops[i + 1].type == OP_BIG || ops[i + 1].type == OP_SMALL)) continue;
-        if (ink && i + 1 < n && (ops[i + 1].type == OP_PEN || ops[i + 1].type == OP_ERASER || ops[i + 1].type == OP_RAINBOW))
+        if (ink && i + 1 < n &&
+            (ops[i + 1].type == OP_PEN || ops[i + 1].type == OP_ERASER || ops[i + 1].type == OP_RAINBOW))
             continue;
         if (t == prev_ink || t == prev_size) continue;
-        if (size) prev_size = t;
-        else if (ink) prev_ink = t;
+        if (size)
+            prev_size = t;
+        else if (ink)
+            prev_ink = t;
         ops[w++] = ops[i];
     }
     *count = w;
 }
 
-#define MAX_OPS 6000
+#define MAX_OPS       6000
 #define MAX_TEXTBOXES 64
 static double num(cJSON *o, const char *key, double fallback)
 {
@@ -170,7 +177,8 @@ static void read_message(cJSON *m, pc_msg *out)
     out->ops = n ? malloc(n * sizeof(pc_op)) : NULL;
     cJSON *it;
     int i = 0;
-    cJSON_ArrayForEach(it, drawing) {
+    cJSON_ArrayForEach(it, drawing)
+    {
         if (i >= n || !out->ops) break;
         if (!cJSON_IsObject(it)) continue;
         out->ops[i].x = round_px(num(it, "x", 22));
@@ -185,7 +193,8 @@ static void read_message(cJSON *m, pc_msg *out)
     if (n > MAX_TEXTBOXES) n = MAX_TEXTBOXES;
     out->tbs = n ? calloc(n, sizeof(pc_textbox)) : NULL;
     i = 0;
-    cJSON_ArrayForEach(it, tbs) {
+    cJSON_ArrayForEach(it, tbs)
+    {
         if (i >= n || !out->tbs) break;
         cJSON *text = cJSON_GetObjectItemCaseSensitive(it, "text");
         if (!cJSON_IsObject(it)) continue;

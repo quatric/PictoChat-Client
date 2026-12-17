@@ -20,24 +20,35 @@
 #define BTN_DIRS  (BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT)
 
 typedef struct {
-    u32 down;     /* pressed this frame (directions include auto-repeat) */
+    u32 down; /* pressed this frame (directions include auto-repeat) */
     u32 held;
-    int pointer;  /* a Wii Remote is pointed at the screen */
-    int px, py;   /* pointer position in canvas pixels */
-    int moved;    /* pointer moved noticeably this frame */
+    int pointer; /* a Wii Remote is pointed at the screen */
+    int px, py;  /* pointer position in canvas pixels */
+    int moved;   /* pointer moved noticeably this frame */
 } input_t;
 
 /* USB keyboard (HID usage codes) */
 enum {
-    KEY_ENTER = 0x28, KEY_ESC = 0x29, KEY_BACKSPACE = 0x2A, KEY_TAB = 0x2B,
-    KEY_DELETE = 0x4C, KEY_HOME = 0x4A, KEY_END = 0x4D, KEY_PAGEUP = 0x4B, KEY_PAGEDOWN = 0x4E,
-    KEY_RIGHT = 0x4F, KEY_LEFT = 0x50, KEY_DOWN = 0x51, KEY_UP = 0x52, KEY_KP_ENTER = 0x58,
+    KEY_ENTER = 0x28,
+    KEY_ESC = 0x29,
+    KEY_BACKSPACE = 0x2A,
+    KEY_TAB = 0x2B,
+    KEY_DELETE = 0x4C,
+    KEY_HOME = 0x4A,
+    KEY_END = 0x4D,
+    KEY_PAGEUP = 0x4B,
+    KEY_PAGEDOWN = 0x4E,
+    KEY_RIGHT = 0x4F,
+    KEY_LEFT = 0x50,
+    KEY_DOWN = 0x51,
+    KEY_UP = 0x52,
+    KEY_KP_ENTER = 0x58,
     KEY_F1 = 0x3A
 };
 
 typedef struct {
-    u8 code;      /* HID usage code */
-    char ch;      /* printable ASCII after Shift/Caps Lock, or 0 */
+    u8 code; /* HID usage code */
+    char ch; /* printable ASCII after Shift/Caps Lock, or 0 */
     u8 shift, ctrl;
 } key_event;
 
@@ -45,10 +56,10 @@ typedef struct {
  * a DS touch screen. Its samples come at 100-200 a second, so they are taken
  * one by one rather than once a frame. */
 typedef struct {
-    float x, y;   /* stage pixels, on the bottom screen */
-    int near;     /* the pen is over the tablet (hovering or touching) */
-    int tip;      /* touching */
-    int eraser;   /* the pen is turned over */
+    float x, y; /* stage pixels, on the bottom screen */
+    int near;   /* the pen is over the tablet (hovering or touching) */
+    int tip;    /* touching */
+    int eraser; /* the pen is turned over */
 } pen_sample;
 
 int input_pen(pen_sample *out, int max); /* the samples since the last call */

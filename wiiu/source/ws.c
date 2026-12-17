@@ -32,8 +32,10 @@ static void push(msg_t **head, msg_t **tail, msg_t *m)
 {
     m->next = NULL;
     pthread_mutex_lock(&lock);
-    if (*tail) (*tail)->next = m;
-    else *head = m;
+    if (*tail)
+        (*tail)->next = m;
+    else
+        *head = m;
     *tail = m;
     pthread_mutex_unlock(&lock);
 }
@@ -53,7 +55,8 @@ static msg_t *pop(msg_t **head, msg_t **tail)
 static void drain(msg_t **head, msg_t **tail)
 {
     msg_t *m;
-    while ((m = pop(head, tail))) free(m);
+    while ((m = pop(head, tail)))
+        free(m);
 }
 
 static msg_t *msg_new(unsigned char opcode, const void *data, size_t len)
@@ -86,17 +89,20 @@ static int send_frame(net_conn *c, unsigned char opcode, const char *data, size_
         head[n++] = len & 255;
     } else {
         head[n++] = 0x80 | 127;
-        for (int i = 7; i >= 0; i--) head[n++] = i >= 4 ? 0 : (len >> (i * 8)) & 255;
+        for (int i = 7; i >= 0; i--)
+            head[n++] = i >= 4 ? 0 : (len >> (i * 8)) & 255;
     }
     unsigned char mask[4];
-    for (int i = 0; i < 4; i++) mask[i] = rand() & 255;
+    for (int i = 0; i < 4; i++)
+        mask[i] = rand() & 255;
     memcpy(head + n, mask, 4);
     n += 4;
     if (net_conn_write(c, head, n) < 0) return -1;
     unsigned char chunk[1024];
     for (size_t done = 0; done < len;) {
         size_t k = len - done < sizeof chunk ? len - done : sizeof chunk;
-        for (size_t i = 0; i < k; i++) chunk[i] = data[done + i] ^ mask[(done + i) & 3];
+        for (size_t i = 0; i < k; i++)
+            chunk[i] = data[done + i] ^ mask[(done + i) & 3];
         if (net_conn_write(c, chunk, k) < 0) return -1;
         done += k;
     }
@@ -106,7 +112,8 @@ static int send_frame(net_conn *c, unsigned char opcode, const char *data, size_
 static int handshake(net_conn *c, const char *host, const char *path, unsigned char *buf, size_t cap, size_t *len)
 {
     unsigned char key_raw[16];
-    for (int i = 0; i < 16; i++) key_raw[i] = rand() & 255;
+    for (int i = 0; i < 16; i++)
+        key_raw[i] = rand() & 255;
     char *key = base64_encode(key_raw, 16);
     char req[768];
     int n = snprintf(req, sizeof req,
@@ -193,7 +200,8 @@ static void *ws_thread(void *arg)
             } else if (plen == 127) {
                 if (len < 10) break;
                 plen = 0;
-                for (int i = 2; i < 10; i++) plen = plen << 8 | buf[i];
+                for (int i = 2; i < 10; i++)
+                    plen = plen << 8 | buf[i];
                 /* size_t is 32-bit on the Wii/3DS: a length above 4 GiB would wrap to a small one */
                 if (buf[2] | buf[3] | buf[4] | buf[5]) plen = MAX_MESSAGE + 1;
                 hl = 10;
@@ -217,7 +225,8 @@ static void *ws_thread(void *arg)
             }
             unsigned char *payload = buf + hl;
             if (masked)
-                for (size_t i = 0; i < plen; i++) payload[i] ^= buf[hl - 4 + (i & 3)];
+                for (size_t i = 0; i < plen; i++)
+                    payload[i] ^= buf[hl - 4 + (i & 3)];
 
             if (op == 0x8) { /* close */
                 if (plen >= 2) {
@@ -322,9 +331,15 @@ void ws_close(void)
     state = WS_IDLE;
 }
 
-ws_state_t ws_state(void) { return state; }
+ws_state_t ws_state(void)
+{
+    return state;
+}
 
-const char *ws_error(void) { return error[0] ? error : "The connection to PictoChat closed."; }
+const char *ws_error(void)
+{
+    return error[0] ? error : "The connection to PictoChat closed.";
+}
 
 int ws_send(const char *text)
 {

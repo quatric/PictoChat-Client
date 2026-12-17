@@ -52,7 +52,7 @@ static void alog(const char *fmt, ...)
 #define BROADCAST_CMD_SIZE  20
 #define TRANSPORT_CMD_SIZE  12
 
-#define PKT_MAX             0xC0   /* parent MP payload size advertised in the beacon */
+#define PKT_MAX             0xC0 /* parent MP payload size advertised in the beacon */
 /* A packet goes out again (same seq, retry bit) until every polled child
  * answers a frame carrying it, like WM's own MP retransmission; a DS drops
  * the copies it already has. This many frames at most, then we move on. */
@@ -62,20 +62,28 @@ static void alog(const char *fmt, ...)
 #define KEEPALIVE_MS        50
 #define MSG_MAX             (16 * 1024)
 #define SEQ_RETRY           0x8000
-#define SEQ_MARGIN          512    /* packets we may have sent after the last save */
+#define SEQ_MARGIN          512 /* packets we may have sent after the last save */
 #define SEQ_FIRST_RUN       0x1800
 
-#define ECHO_RESEND_MS      150    /* resend the last relayed chunk until its sender says DONE */
+#define ECHO_RESEND_MS      150 /* resend the last relayed chunk until its sender says DONE */
 #define ECHO_RESEND_MAX     10
-#define ALLOW_RESEND_MS     100    /* a granted child starts sending within ~20 ms */
+#define ALLOW_RESEND_MS     100 /* a granted child starts sending within ~20 ms */
 #define ALLOW_RESEND_MAX    8
 #define GRANT_STALL_MS      3000
 #define GRANT_RETRIES       3
 
-#define SEND_CHUNK          160    /* AWC_BROADCAST_SEND_SIZE */
-#define OWN_QUEUE           4      /* own messages waiting */
+#define SEND_CHUNK          160 /* AWC_BROADCAST_SEND_SIZE */
+#define OWN_QUEUE           4   /* own messages waiting */
 
-enum { CMD_GET_TRANSPORT, CMD_ALLOW_TRANSPORT, CMD_SET_DATA, CMD_DONE_TRANSPORT, CMD_INFO, CMD_KEEP_ALIVE, CMD_MACADDRLIST };
+enum {
+    CMD_GET_TRANSPORT,
+    CMD_ALLOW_TRANSPORT,
+    CMD_SET_DATA,
+    CMD_DONE_TRANSPORT,
+    CMD_INFO,
+    CMD_KEEP_ALIVE,
+    CMD_MACADDRLIST
+};
 
 typedef struct {
     u8 port;
@@ -89,7 +97,7 @@ typedef struct {
 static mutex_t mtx = LWP_MUTEX_NULL;
 static awc_callbacks cbs;
 
-static u8 mac_list[AWC_MAX_AID + 1][6];  /* AWCMacAddr layout, index 0 = us */
+static u8 mac_list[AWC_MAX_AID + 1][6]; /* AWCMacAddr layout, index 0 = us */
 static u16 child_bitmap;
 static u8 child_count;
 
@@ -98,10 +106,10 @@ static u32 queue_rd, queue_wr;
 static port_packet current;
 static int current_active;
 static u32 current_sends;
-static u16 current_polled;               /* children the last frame carrying it went to */
-static int current_acked;                /* a reply set to it had every one of them */
+static u16 current_polled; /* children the last frame carrying it went to */
+static int current_acked;  /* a reply set to it had every one of them */
 static u16 port_seq[16];
-static u16 peer_seq[16];                 /* highest seq a child used on each port */
+static u16 peer_seq[16]; /* highest seq a child used on each port */
 static u32 last_rx_seq[AWC_MAX_AID + 1][16];
 static u64 last_keepalive;
 static u32 rnd = 0x1234567;
@@ -121,11 +129,11 @@ static u8 allow_cmd[BROADCAST_CMD_SIZE]; /* the ALLOW we last sent, until the ch
 static u32 allow_tries;
 static u64 allow_time;
 
-static u8 echo_buf[PKT_MAX];             /* the last chunk of a transfer, until DONE */
+static u8 echo_buf[PKT_MAX]; /* the last chunk of a transfer, until DONE */
 static u32 echo_len, echo_tries;
 static u64 echo_time;
 
-static u8 last_relay[PKT_MAX];           /* echoed again when the sender repeats it */
+static u8 last_relay[PKT_MAX]; /* echoed again when the sender repeats it */
 static u32 last_relay_len;
 static u64 last_relay_time;
 
@@ -142,11 +150,30 @@ static u32 own_rd, own_wr;
 static int own_sending;
 static u32 own_step;
 
-static inline void put16(u8 *p, u16 v) { p[0] = v; p[1] = v >> 8; }
-static inline void put32(u8 *p, u32 v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
-static inline u16 get16(const u8 *p) { return p[0] | (p[1] << 8); }
-static inline u32 get32(const u8 *p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24); }
-static inline u32 ms_since(u64 t) { return ticks_to_millisecs(gettime() - t); }
+static inline void put16(u8 *p, u16 v)
+{
+    p[0] = v;
+    p[1] = v >> 8;
+}
+static inline void put32(u8 *p, u32 v)
+{
+    p[0] = v;
+    p[1] = v >> 8;
+    p[2] = v >> 16;
+    p[3] = v >> 24;
+}
+static inline u16 get16(const u8 *p)
+{
+    return p[0] | (p[1] << 8);
+}
+static inline u32 get32(const u8 *p)
+{
+    return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
+}
+static inline u32 ms_since(u64 t)
+{
+    return ticks_to_millisecs(gettime() - t);
+}
 
 static u32 next_rnd(void)
 {
@@ -202,7 +229,7 @@ static void send_connection_cmd(u16 cmd_id)
  * so each new child gets a throwaway packet the DS ignores on both. */
 static void prime_seq_ports(void)
 {
-    u8 buf[BROADCAST_CMD_SIZE] = { 0 };
+    u8 buf[BROADCAST_CMD_SIZE] = {0};
     put16(buf, CMD_MACADDRLIST + 1);
     put16(buf + 2, BROADCAST_CMD_SIZE);
     enqueue(AWC_PORT_NEGOTIATION, buf, BROADCAST_CMD_SIZE);
@@ -218,8 +245,10 @@ void awc_set_profile(const u16 *name, const u16 *comment, u8 color)
 {
     LWP_MutexLock(mtx);
     memset(own_info, 0, sizeof own_info);
-    for (int i = 0; i < 10; i++) put16(own_info + 8 + i * 2, name[i]);
-    for (int i = 0; i < 26; i++) put16(own_info + 28 + i * 2, comment[i]);
+    for (int i = 0; i < 10; i++)
+        put16(own_info + 8 + i * 2, name[i]);
+    for (int i = 0; i < 26; i++)
+        put16(own_info + 28 + i * 2, comment[i]);
     put16(own_info + 80, color & 0xF);
     LWP_MutexUnlock(mtx);
 }
@@ -227,7 +256,7 @@ void awc_set_profile(const u16 *name, const u16 *comment, u8 color)
 /* An ALLOW announcing a transfer of ours (aid 0), built like a child's request */
 static void announce_own(u32 size)
 {
-    u8 cmd[BROADCAST_CMD_SIZE] = { 0 };
+    u8 cmd[BROADCAST_CMD_SIZE] = {0};
     if (get16(login_allow + 2) == BROADCAST_CMD_SIZE) memcpy(cmd, login_allow, sizeof cmd);
     put16(cmd, CMD_ALLOW_TRANSPORT);
     put16(cmd + 2, BROADCAST_CMD_SIZE);
@@ -248,7 +277,7 @@ static void send_own_userinfo(void)
     own_info[1] = CHT_USERINFO;
     memcpy(own_info + 2, mac_list[0], 6);
     announce_own(CHT_USERINFO_SIZE);
-    u8 pkt[TRANSPORT_CMD_SIZE + CHT_USERINFO_SIZE] = { 0 };
+    u8 pkt[TRANSPORT_CMD_SIZE + CHT_USERINFO_SIZE] = {0};
     put16(pkt, CMD_SET_DATA);
     put16(pkt + 2, sizeof pkt);
     pkt[6] = CHT_USERINFO_SIZE;
@@ -262,7 +291,7 @@ static void send_own_userinfo(void)
 
 int awc_send_picture(const u8 *tiles, int rows)
 {
-    static const u8 fixed[14] = { 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x03, 0x06, 0x08, 0x0d, 0x08, 0x0d, 0x12, 0x1b };
+    static const u8 fixed[14] = {0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x03, 0x06, 0x08, 0x0d, 0x08, 0x0d, 0x12, 0x1b};
     if (rows < 8 || rows > 80) return -1;
     u32 size = CHT_PIC_HEADER + (u32)rows / 8 * 1024;
     LWP_MutexLock(mtx);
@@ -279,7 +308,8 @@ int awc_send_picture(const u8 *tiles, int rows)
     memcpy(m + CHT_PIC_HEADER, tiles, size - CHT_PIC_HEADER);
     own_queue_size[own_wr % OWN_QUEUE] = size;
     own_wr++;
-    alog("own queued %u bytes (forwarding %d aid %u req %u pending %d)", size, forwarding, trans_aid, req_wr - req_rd, own_info_pending);
+    alog("own queued %u bytes (forwarding %d aid %u req %u pending %d)", size, forwarding, trans_aid, req_wr - req_rd,
+         own_info_pending);
     LWP_MutexUnlock(mtx);
     return 0;
 }
@@ -295,11 +325,11 @@ static void start_own_message(void)
     announce_own(own_queue_size[own_rd % OWN_QUEUE]);
     forwarding = 1;
     trans_aid = 0;
-    recv_offset = 0;   /* no ALLOW resends for our own transfer */
+    recv_offset = 0; /* no ALLOW resends for our own transfer */
     own_sending = 1;
     own_step = 0;
-    alog("own start %u bytes seq13 %u/%u seq14 %u/%u", own_queue_size[own_rd % OWN_QUEUE],
-         port_seq[13], peer_seq[13], port_seq[14], peer_seq[14]);
+    alog("own start %u bytes seq13 %u/%u seq14 %u/%u", own_queue_size[own_rd % OWN_QUEUE], port_seq[13], peer_seq[13],
+         port_seq[14], peer_seq[14]);
 }
 
 static void allow_next_transport(void);
@@ -314,7 +344,7 @@ static void feed_own_message(void)
     u32 offset = own_step++ * SEND_CHUNK;
     u32 n = size - offset > SEND_CHUNK ? SEND_CHUNK : size - offset;
     int last = offset + n == size;
-    u8 pkt[TRANSPORT_CMD_SIZE + SEND_CHUNK] = { 0 };
+    u8 pkt[TRANSPORT_CMD_SIZE + SEND_CHUNK] = {0};
     put16(pkt, CMD_SET_DATA);
     put16(pkt + 2, TRANSPORT_CMD_SIZE + n);
     pkt[6] = n;
@@ -385,7 +415,8 @@ static void on_session(const u8 *data)
 static void on_negotiation(u16 aid, const u8 *data, u32 len)
 {
     if (len < BROADCAST_CMD_SIZE) return;
-    alog("rx neg aid %u cmd %u size %u valid %u (forwarding %d aid %u)", aid, get16(data), get32(data + 8), data[12], forwarding, trans_aid);
+    alog("rx neg aid %u cmd %u size %u valid %u (forwarding %d aid %u)", aid, get16(data), get32(data + 8), data[12],
+         forwarding, trans_aid);
     switch (get16(data)) {
     case CMD_GET_TRANSPORT:
         if (req_wr - req_rd >= REQ_FIFO_LEN) break;
@@ -510,9 +541,15 @@ static void on_child_record(const u8 *frame, s32 len)
         if ((u16)((seq & 0x7FFF) - peer_seq[port]) < 0x4000) peer_seq[port] = seq & 0x7FFF;
     }
     switch (port) {
-    case AWC_PORT_SESSION: on_session(data); break;
-    case AWC_PORT_NEGOTIATION: on_negotiation(aid, data, dlen); break;
-    case AWC_PORT_TRANSPORT: on_transport(aid, data, dlen); break;
+    case AWC_PORT_SESSION:
+        on_session(data);
+        break;
+    case AWC_PORT_NEGOTIATION:
+        on_negotiation(aid, data, dlen);
+        break;
+    case AWC_PORT_TRANSPORT:
+        on_transport(aid, data, dlen);
+        break;
     }
     LWP_MutexUnlock(mtx);
 }
@@ -572,16 +609,19 @@ u32 awc_next_frame(u8 *buf, u16 *pollbitmap)
     /* a child that missed its ALLOW waits for one forever: send it again as a
      * new packet until the data starts, then take the grant back */
     if (forwarding && recv_offset == -1 && ms_since(allow_time) >= ALLOW_RESEND_MS) {
-        if (allow_tries++ < ALLOW_RESEND_MAX) enqueue(AWC_PORT_NEGOTIATION, allow_cmd, BROADCAST_CMD_SIZE);
-        else drop_grant(1);
+        if (allow_tries++ < ALLOW_RESEND_MAX)
+            enqueue(AWC_PORT_NEGOTIATION, allow_cmd, BROADCAST_CMD_SIZE);
+        else
+            drop_grant(1);
         allow_time = gettime();
     }
     /* a transfer that stops partway would hold the room forever */
-    if (forwarding && trans_aid != 0 && recv_offset != -1 && ms_since(last_data_time) >= GRANT_STALL_MS)
-        drop_grant(0);
+    if (forwarding && trans_aid != 0 && recv_offset != -1 && ms_since(last_data_time) >= GRANT_STALL_MS) drop_grant(0);
     if (echo_len && forwarding && ms_since(echo_time) >= ECHO_RESEND_MS) {
-        if (echo_tries++ < ECHO_RESEND_MAX) enqueue(AWC_PORT_TRANSPORT, echo_buf, echo_len);
-        else echo_len = 0;
+        if (echo_tries++ < ECHO_RESEND_MAX)
+            enqueue(AWC_PORT_TRANSPORT, echo_buf, echo_len);
+        else
+            echo_len = 0;
         echo_time = gettime();
     }
 
@@ -672,10 +712,12 @@ void awc_load_seq(const char *path)
     u16 saved[16];
     FILE *f = fopen(path, "rb");
     if (f && fread(saved, sizeof saved, 1, f) == 1) {
-        for (int i = 8; i < 16; i++) port_seq[i] = (saved[i] + SEQ_MARGIN) & 0x7FFF;
+        for (int i = 8; i < 16; i++)
+            port_seq[i] = (saved[i] + SEQ_MARGIN) & 0x7FFF;
     } else {
         /* a DS still in the room may remember an earlier session's counters */
-        for (int i = 8; i < 16; i++) port_seq[i] = SEQ_FIRST_RUN;
+        for (int i = 8; i < 16; i++)
+            port_seq[i] = SEQ_FIRST_RUN;
     }
     if (f) fclose(f);
 }

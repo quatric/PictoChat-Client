@@ -31,8 +31,10 @@ void input_poll(input_t *in)
     /* Directions: a new press fires at once, then repeats while held. */
     u32 dirs = held & BTN_DIRS;
     u32 fresh = (dirs & ~prev_dirs) | (down & BTN_DIRS);
-    if (dirs && dirs == prev_dirs) dir_frames++;
-    else dir_frames = 0;
+    if (dirs && dirs == prev_dirs)
+        dir_frames++;
+    else
+        dir_frames = 0;
     if (dir_frames >= REPEAT_DELAY && (dir_frames - REPEAT_DELAY) % REPEAT_RATE == 0) fresh |= dirs;
     prev_dirs = dirs;
 

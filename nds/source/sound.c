@@ -4,9 +4,9 @@
 #include "sound.h"
 
 static const char *const FILES[SND_COUNT] = {
-    "start_app", "join_room", "leave_room", "key_down", "key_up", "drop_letter", "send", "big_pen",
-    "small_pen", "clear", "draw", "draw_down", "eraser", "error", "pen", "player_join", "player_leave",
-    "receive", "retrieve", "scroll",
+    "start_app", "join_room",   "leave_room",   "key_down", "key_up",    "drop_letter", "send",
+    "big_pen",   "small_pen",   "clear",        "draw",     "draw_down", "eraser",      "error",
+    "pen",       "player_join", "player_leave", "receive",  "retrieve",  "scroll",
 };
 
 #define RATE 16000
@@ -20,11 +20,15 @@ static int ready;
 void sound_init(void)
 {
     soundEnable();
-    for (int i = 0; i < SND_COUNT; i++) playing[i] = -1;
+    for (int i = 0; i < SND_COUNT; i++)
+        playing[i] = -1;
     ready = 1;
 }
 
-void sound_volume(int v) { volume = v < 0 ? 0 : v > 127 ? 127 : v; }
+void sound_volume(int v)
+{
+    volume = v < 0 ? 0 : v > 127 ? 127 : v;
+}
 
 static int load(int id)
 {

@@ -34,7 +34,8 @@ unsigned char *base64_decode(const char *in, size_t *out_len)
     static signed char map[256];
     if (!map['B']) {
         memset(map, -1, sizeof map);
-        for (int i = 0; i < 64; i++) map[(unsigned char)B64[i]] = i;
+        for (int i = 0; i < 64; i++)
+            map[(unsigned char)B64[i]] = i;
     }
     size_t len = strlen(in);
     unsigned char *out = malloc(len / 4 * 3 + 3), *p = out;

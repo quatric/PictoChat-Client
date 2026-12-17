@@ -40,8 +40,10 @@ static void push_in(const char *data, size_t n)
     m->len = n;
     memcpy(m->data, data, n);
     m->data[n] = 0;
-    if (in_tail) in_tail->next = m;
-    else in_head = m;
+    if (in_tail)
+        in_tail->next = m;
+    else
+        in_head = m;
     in_tail = m;
 }
 
@@ -59,21 +61,25 @@ static int send_frame(unsigned char opcode, const char *data, size_t n)
         head[k++] = n & 255;
     } else {
         head[k++] = 0x80 | 127;
-        for (int i = 7; i >= 0; i--) head[k++] = i >= 4 ? 0 : (n >> (i * 8)) & 255;
+        for (int i = 7; i >= 0; i--)
+            head[k++] = i >= 4 ? 0 : (n >> (i * 8)) & 255;
     }
     unsigned char mask[4];
-    for (int i = 0; i < 4; i++) mask[i] = rand() & 255;
+    for (int i = 0; i < 4; i++)
+        mask[i] = rand() & 255;
     memcpy(head + k, mask, 4);
     k += 4;
     /* one write for the header and the first part of the payload keeps small messages in one TLS record */
     unsigned char chunk[1024];
     size_t first = n < sizeof chunk - 14 ? n : sizeof chunk - 14;
     memcpy(chunk, head, k);
-    for (size_t i = 0; i < first; i++) chunk[k + i] = data[i] ^ mask[i & 3];
+    for (size_t i = 0; i < first; i++)
+        chunk[k + i] = data[i] ^ mask[i & 3];
     if (net_conn_write(conn, chunk, k + first) < 0) return -1;
     for (size_t done = first; done < n;) {
         size_t m = n - done < sizeof chunk ? n - done : sizeof chunk;
-        for (size_t i = 0; i < m; i++) chunk[i] = data[done + i] ^ mask[(done + i) & 3];
+        for (size_t i = 0; i < m; i++)
+            chunk[i] = data[done + i] ^ mask[(done + i) & 3];
         if (net_conn_write(conn, chunk, m) < 0) return -1;
         done += m;
     }
@@ -83,7 +89,8 @@ static int send_frame(unsigned char opcode, const char *data, size_t n)
 static int handshake(const char *host, const char *path)
 {
     unsigned char key_raw[16];
-    for (int i = 0; i < 16; i++) key_raw[i] = rand() & 255;
+    for (int i = 0; i < 16; i++)
+        key_raw[i] = rand() & 255;
     char *key = base64_encode(key_raw, 16);
     char req[768];
     int n = snprintf(req, sizeof req,
@@ -147,7 +154,8 @@ static int parse_frames(void)
         } else if (plen == 127) {
             if (len < 10) return 0;
             plen = 0;
-            for (int i = 2; i < 10; i++) plen = plen << 8 | buf[i];
+            for (int i = 2; i < 10; i++)
+                plen = plen << 8 | buf[i];
             hl = 10;
         }
         if (masked) hl += 4;
@@ -166,7 +174,8 @@ static int parse_frames(void)
         }
         unsigned char *payload = buf + hl;
         if (masked)
-            for (size_t i = 0; i < plen; i++) payload[i] ^= buf[hl - 4 + (i & 3)];
+            for (size_t i = 0; i < plen; i++)
+                payload[i] ^= buf[hl - 4 + (i & 3)];
         if (op == 0x8) { /* close */
             if (plen >= 2) {
                 int code = payload[0] << 8 | payload[1];
@@ -241,8 +250,14 @@ void ws_close(void)
     state = WS_IDLE;
 }
 
-ws_state_t ws_state(void) { return state; }
-const char *ws_error(void) { return error[0] ? error : "The connection to PictoChat closed."; }
+ws_state_t ws_state(void)
+{
+    return state;
+}
+const char *ws_error(void)
+{
+    return error[0] ? error : "The connection to PictoChat closed.";
+}
 
 void ws_poll(void)
 {

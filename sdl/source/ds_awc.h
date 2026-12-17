@@ -7,21 +7,21 @@
  * its own messages. Ported from PiictoChat by Abdelali221
  * (github.com/abdelali221/PiictoChat). */
 
-#define AWC_MAX_AID 15
+#define AWC_MAX_AID           15
 
 /* MP ports used by PictoChat's AWC build */
-#define AWC_PORT_SESSION     12
-#define AWC_PORT_NEGOTIATION 13
-#define AWC_PORT_TRANSPORT   14
+#define AWC_PORT_SESSION      12
+#define AWC_PORT_NEGOTIATION  13
+#define AWC_PORT_TRANSPORT    14
 
 /* Beacon parent_type values, as the big endian view of the DS u16 */
 #define AWC_PARENTINFO_PSEUDO 0x4823
 #define AWC_PARENTINFO_PARENT 0x8ABD
 
 /* CHT (chat layer) messages */
-#define CHT_USERINFO_SIZE 84
-#define CHT_PIC_HEADER    36
-#define CHT_PIC_MAX       (CHT_PIC_HEADER + 10 * 1024)
+#define CHT_USERINFO_SIZE     84
+#define CHT_PIC_HEADER        36
+#define CHT_PIC_MAX           (CHT_PIC_HEADER + 10 * 1024)
 enum { CHT_LOGIN = 0, CHT_USERINFO = 1, CHT_PICTURE = 2 };
 
 typedef struct {

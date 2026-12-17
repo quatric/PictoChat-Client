@@ -13,14 +13,17 @@ typedef int16_t s16;
 typedef int32_t s32;
 typedef int64_t s64;
 
-static inline u64 gettime(void) { return (u64)armGetSystemTick(); }
+static inline u64 gettime(void)
+{
+    return (u64)armGetSystemTick();
+}
 #define ticks_to_millisecs(t) ((u64)armTicksToNs(t) / 1000000ULL)
 #define ticks_to_microsecs(t) ((u64)armTicksToNs(t) / 1000ULL)
 
 /* Where the app keeps settings.txt (and test files) on the SD card */
-#define SD_ROOT "sdmc:"
-#define APP_PARENT SD_ROOT "/switch"
-#define APP_DIR APP_PARENT "/PictoChat"
+#define SD_ROOT               "sdmc:"
+#define APP_PARENT            SD_ROOT "/switch"
+#define APP_DIR               APP_PARENT "/PictoChat"
 
 /* Start a thread with its own stack; 0 on success */
 #include <pthread.h>

@@ -22,5 +22,11 @@ static inline void sys_thread_join(sys_thread *t)
     *t = NULL;
 }
 
-static inline u64 sys_ms(void) { return osGetTime(); }
-static inline void sys_sleep_ms(int ms) { svcSleepThread((s64)ms * 1000000); }
+static inline u64 sys_ms(void)
+{
+    return osGetTime();
+}
+static inline void sys_sleep_ms(int ms)
+{
+    svcSleepThread((s64)ms * 1000000);
+}

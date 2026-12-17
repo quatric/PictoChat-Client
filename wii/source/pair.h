@@ -11,5 +11,5 @@ void pair_cancel(void);
 pair_state_t pair_state(void);
 const char *pair_code(void);
 const char *pair_url(void);
-const char *pair_token(void);   /* once PAIR_DONE */
-const char *pair_error(void);   /* once PAIR_FAILED */
+const char *pair_token(void); /* once PAIR_DONE */
+const char *pair_error(void); /* once PAIR_FAILED */
