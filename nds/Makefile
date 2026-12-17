@@ -29,10 +29,21 @@ NITROFSDIR	:= nitrofs
 ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_dswifi.elf
 
 # Libraries
-LIBS		:= -ldswifi9 -lnds9 -lmbedcrypto -lmbedtls -lmbedx509
-LIBDIRS		:= $(BLOCKSDS)/libs/dswifi \
+LIBS		:= -ldsupdate -ldswifi9 -lnds9 -lmbedcrypto -lmbedtls -lmbedx509
+LIBDIRS		:= libdsupdate \
+		   $(BLOCKSDS)/libs/dswifi \
 		   $(BLOCKSDS)/libs/libnds \
 		   $(BLOCKSDSEXT)/mbedtls
 
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
+
+# libdsupdate (a submodule: git submodule update --init) checks GitHub for newer releases
+LIBDSUPDATE	:= libdsupdate/lib/libdsupdate.a
+$(LIBDSUPDATE): $(wildcard libdsupdate/source/* libdsupdate/include/*)
+	@$(MAKE) --no-print-directory -C libdsupdate BLOCKSDS=$(BLOCKSDS) BLOCKSDSEXT=$(BLOCKSDSEXT)
+$(ELF): $(LIBDSUPDATE)
+clean: clean-libdsupdate
+.PHONY: clean-libdsupdate
+clean-libdsupdate:
+	@$(MAKE) --no-print-directory -C libdsupdate clean
 endif

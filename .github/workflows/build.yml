@@ -314,6 +314,8 @@ jobs:
         working-directory: nds
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
       - name: Install Mbed TLS
         run: /opt/wonderful/bin/wf-pacman -Syu --noconfirm blocksds-mbedtls
       - name: Version

@@ -71,7 +71,7 @@ Timings in melonDS (rough, melonDS is not cycle-exact): TLS handshake 4.5 to 5 s
 
 ## Updates
 
-Once per run, after the Wi-Fi is up and before joining, the app asks GitHub for the newest release (one secure connection to api.github.com, a few seconds) and, if it is newer than the running version, shows a notice with where to get it; tap to carry on. The answer is kept in `fat:/PictoChat/update.txt` so the DS only goes online for it once a day. No network or no answer just means no notice.
+The update prompt is [libdsupdate](https://github.com/quatric/libdsupdate), a submodule in `libdsupdate/` (`git submodule update --init`). Once per run, after the Wi-Fi is up and before joining, the app asks GitHub for the newest release (one secure connection to api.github.com, a few seconds) and, if it is newer than the running version, shows a notice with where to get it; tap to carry on. The answer is kept in `fat:/PictoChat/update.txt` so the DS only goes online for it once a day. No network or no answer just means no notice.
 
 ## TLS notes
 

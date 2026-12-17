@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <sys/stat.h>
 #include "app.h"
 #include "assets.h"
 #include "chat.h"
@@ -19,7 +20,7 @@
 #include "qrcodegen.h"
 #include "sound.h"
 #include "settings.h"
-#include "update.h"
+#include <dsupdate.h>
 #include "stage.h"
 #include "version.h"
 #include "ws.h"
@@ -173,7 +174,18 @@ static void run_step(void)
     } else if (step == STEP_UPDATE) {
         char latest[24];
         update_wanted = 0;
-        if (update_check(UPDATE_OWNER, UPDATE_REPO, "PictoChat", APP_VERSION, (long)time(NULL), latest, sizeof latest) == 1) {
+        int found = DSUPDATE_Check(UPDATE_OWNER, UPDATE_REPO, "PictoChat", APP_VERSION, (long)time(NULL), latest, sizeof latest);
+#ifdef AUTOTEST_UPDATE /* what the library says went wrong, for looking at in the emulator's SD card image */
+        {
+            mkdir("fat:/shots", 0777);
+            FILE *f = fopen("fat:/shots/update_err.txt", "w");
+            if (f) {
+                fprintf(f, "%d %s\n", found, DSUPDATE_LastError() ? DSUPDATE_LastError() : "no error");
+                fclose(f);
+            }
+        }
+#endif
+        if (found == DSUPDATE_NEWER) {
             snprintf(update_text, sizeof update_text,
                      "Version %s is available (you have %s). Download it from github.com/" UPDATE_OWNER "/" UPDATE_REPO ".",
                      latest, APP_VERSION);

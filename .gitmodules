@@ -19,3 +19,6 @@
 [submodule "switch/libswitchupdate"]
 	path = switch/libswitchupdate
 	url = https://github.com/quatric/libswitchupdate.git
+[submodule "nds/libdsupdate"]
+	path = nds/libdsupdate
+	url = https://github.com/quatric/libdsupdate.git
