@@ -11,6 +11,9 @@
 #include "settings.h"
 #include "sound.h"
 
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN "https://fbb48e3d80ed758975b10a475f836507@o107347.ingest.us.sentry.io/4512624652124160"
+
 int main(int argc, char **argv)
 {
 #ifdef AUTOTEST
@@ -23,6 +26,7 @@ int main(int argc, char **argv)
     settings_load(argc > 0 ? argv[0] : NULL);
     WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
     WIIUPDATE_Start("quatric", "PictoChat-Client", APP_VERSION);
+    WIIUPDATE_CrashInit("PictoChat-Client", APP_VERSION, CRASH_DSN, NULL); /* the update popup asks first */
     font_init();
     sound_init();
     srand(gettime());
