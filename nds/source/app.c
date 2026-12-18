@@ -39,12 +39,13 @@ typedef enum {
     SCR_PAIR,
     SCR_CONNECTING,
     SCR_UPDATE,
+    SCR_CRASH,
     SCR_LOBBY,
     SCR_ROOM,
     SCR_CLOSED
 } screen_t;
 /* What SCR_CONNECTING is waiting for, one slow step per state; the screen is drawn before each */
-typedef enum { STEP_WIFI, STEP_UPDATE, STEP_CHAT } step_t;
+typedef enum { STEP_WIFI, STEP_CRASH, STEP_UPDATE, STEP_CHAT } step_t;
 
 
 static int dbg_events, dbg_last_ev = -1;
@@ -154,6 +155,14 @@ static int update_wanted;
 #endif
 static char update_text[200];
 
+/* A report of an earlier crash is asked about once per run, as soon as the Wi-Fi is up; only a yes sends it */
+#define CRASH_DSN "https://fbb48e3d80ed758975b10a475f836507@o107347.ingest.us.sentry.io/4512624652124160"
+#if !defined(AUTOTEST) || defined(AUTOTEST_UPDATE)
+static int crash_wanted = 1;
+#else
+static int crash_wanted;
+#endif
+
 static void after_update(void)
 {
     if (settings.captcha) {
@@ -163,6 +172,35 @@ static void after_update(void)
         step = STEP_CHAT;
         step_wait = 3;
         screen = SCR_CONNECTING;
+    }
+}
+
+/* The Wi-Fi is up: the crash report prompt, then the update check, then the chat */
+static void after_wifi(void)
+{
+    if (crash_wanted && DSUPDATE_CrashPending()) {
+        crash_wanted = 0;
+        screen = SCR_CRASH;
+        return;
+    }
+    crash_wanted = 0;
+    screen = SCR_CONNECTING;
+    if (update_wanted) {
+        step = STEP_UPDATE;
+        step_wait = 3;
+    } else
+        after_update();
+}
+
+static void crash_answer(int send)
+{
+    if (send) {
+        step = STEP_CRASH; /* the screen shows "Sending..." before the blocking send */
+        step_wait = 3;
+        screen = SCR_CONNECTING;
+    } else {
+        DSUPDATE_CrashDiscard();
+        after_wifi();
     }
 }
 
@@ -180,11 +218,10 @@ static void run_step(void)
             screen = SCR_SETUP;
             return;
         }
-        if (update_wanted) {
-            step = STEP_UPDATE;
-            step_wait = 3;
-        } else
-            after_update();
+        after_wifi();
+    } else if (step == STEP_CRASH) {
+        DSUPDATE_CrashSend(); /* a failure keeps the record for the next run */
+        after_wifi();
     } else if (step == STEP_UPDATE) {
         char latest[24];
         update_wanted = 0;
@@ -497,6 +534,12 @@ static void touch(int phase, int x, int y)
     case SCR_UPDATE:
         if (phase == TOUCH_UP) after_update();
         break;
+    case SCR_CRASH:
+        if (phase == TOUCH_UP && x >= 30 && x < STAGE_W - 30) {
+            if (y >= 192 + 84 && y < 192 + 118) crash_answer(1);
+            if (y >= 192 + 126 && y < 192 + 160) crash_answer(0);
+        }
+        break;
     default:
         break;
     }
@@ -554,6 +597,10 @@ static void handle_input(const input_t *in)
         break;
     case SCR_UPDATE:
         if (in->down & (BTN_A | BTN_B | BTN_START)) after_update();
+        break;
+    case SCR_CRASH:
+        if (in->down & BTN_A) crash_answer(1);
+        if (in->down & BTN_B) crash_answer(0);
         break;
     case SCR_LOBBY:
         if (in->down & (BTN_B | BTN_START)) {
@@ -799,6 +846,7 @@ static void draw_connecting(void)
 {
     gfx_fill_alpha(0, 192 + 66, STAGE_W, 60, 0xFFFFFF, 220);
     const char *text = step == STEP_WIFI     ? "Connecting to Wi-Fi..."
+                       : step == STEP_CRASH  ? "Sending the crash report..."
                        : step == STEP_UPDATE ? "Checking for updates..."
                                              : "Connecting to PictoChat...";
     spinner_text(192 + 86, text);
@@ -815,6 +863,17 @@ static void draw_update(void)
     for (int i = 0; i < n; i++, y += 14)
         ds_text_n(20, y, 0x404040, update_text + starts[i], lens[i]);
     center(192 + 150, 0x707070, "Tap to continue");
+}
+
+static void draw_crash(void)
+{
+    gfx_fill(0, 192, STAGE_W, 192, 0xFBFBFB);
+    center(192 + 16, 0x202020, "PictoChat crashed last time");
+    center(192 + 34, 0x404040, "Send a crash report to help fix it?");
+    center(192 + 50, 0x707070, "The error and call stack, and your IP address.");
+    center(192 + 64, 0x707070, "No chat, names or files.");
+    button(30, 192 + 84, STAGE_W - 60, 34, "Send (A)", 0x2E8B57, 0);
+    button(30, 192 + 126, STAGE_W - 60, 34, "Don't send (B)", 0x808080, 0);
 }
 
 static void draw_loading(void)
@@ -861,6 +920,9 @@ static void draw(void)
         break;
     case SCR_UPDATE:
         draw_setup(), draw_update();
+        break;
+    case SCR_CRASH:
+        draw_setup(), draw_crash();
         break;
     case SCR_LOBBY:
         draw_lobby(top, bottom);
@@ -970,6 +1032,7 @@ static void update(void)
         dirty_all();
         break;
     case SCR_UPDATE:
+    case SCR_CRASH:
         dirty_all();
         break;
     case SCR_CONNECTING:
@@ -1008,6 +1071,8 @@ void app_run(void)
 {
     srand(time(NULL));
     settings_load();
+    mkdir("fat:/PictoChat", 0777);
+    DSUPDATE_CrashInit("PictoChat", APP_VERSION, CRASH_DSN, "fat:/PictoChat/crash.bin");
     stage_set_dark(settings.dark);
     sound_volume(settings.volume * 127 / 100);
     if (!settings.color) settings.color = SWATCHES[rand() % 16];
