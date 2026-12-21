@@ -457,6 +457,10 @@ const char *keyboard_label(int mode, int key)
 
 void compose_next_keyboard(void)
 {
+    if (hit == HIT_KEY) { /* a key held on the old layout is not the same key on the new one */
+        hit = HIT_NONE;
+        dragging = 0;
+    }
     sound_play(SND_SCROLL);
     if (kb_mode < 3)
         kb_mode = 3;
