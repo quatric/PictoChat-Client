@@ -326,7 +326,7 @@ static int dechunk(char *data, size_t len, size_t *out_len)
         if (!line || (size_t)(line + 2 - data) > len) return -1;
         r = line + 2 - data;
         if (n == 0) break;
-        if (r + n > len) return -1;
+        if (n > len - r || len - r - n < 2) return -1; /* this way round, so a huge size can't wrap */
         memmove(data + w, data + r, n);
         w += n;
         r += n + 2;
@@ -441,10 +441,14 @@ int http_request(net_conn **conn, const char *method, const char *url, const cha
                          "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: PictoChatNDS/" APP_VERSION
                          "\r\nAccept: application/json\r\nConnection: keep-alive\r\n",
                          method, path, host);
-        if (body)
+        if (body && (size_t)n < sizeof head)
             n += snprintf(head + n, sizeof head - n, "Content-Type: %s\r\nContent-Length: %u\r\n",
                           content_type ? content_type : "application/json", (unsigned)body_len);
-        n += snprintf(head + n, sizeof head - n, "\r\n");
+        if ((size_t)n < sizeof head) n += snprintf(head + n, sizeof head - n, "\r\n");
+        if ((size_t)n >= sizeof head) {
+            http_fail(res, "The request header is too long.");
+            return -1;
+        }
         int sent = net_conn_write(*conn, head, n) == 0 && (!body || net_conn_write(*conn, body, body_len) == 0);
         int close_after = 0;
         if (sent && http_read(*conn, res, &close_after) == 0) {

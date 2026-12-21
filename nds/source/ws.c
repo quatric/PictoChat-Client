@@ -156,6 +156,8 @@ static int parse_frames(void)
             plen = 0;
             for (int i = 2; i < 10; i++)
                 plen = plen << 8 | buf[i];
+            /* size_t is 32-bit: a length above 4 GiB would wrap to a small one */
+            if (buf[2] | buf[3] | buf[4] | buf[5]) plen = MAX_MESSAGE + 1;
             hl = 10;
         }
         if (masked) hl += 4;
