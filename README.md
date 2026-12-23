@@ -29,3 +29,7 @@ PictoChat is a trademark of Nintendo. These apps aren't affiliated with Nintendo
 
 - Email: quatricsoftware@gmail.com
 - Discord: https://discord.gg/GDsUqK498S
+
+---
+
+More open-source projects from [quatric software](https://quatricsoftware.com/).
